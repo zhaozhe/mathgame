@@ -483,11 +483,12 @@ function qOdd(){
   oddN = rand(1, max); oddEmoji = pick(PALS);
   ans = oddN % 2 === 0 ? 'even' : 'odd';
   $('stage').innerHTML = `
+    <div class="bigNum">${oddN}</div>
     <div id="oddArea">${items(oddEmoji, oddN)}</div>
-    <div class="formula" style="font-size:44px" id="oddText">有几个宝可梦？</div>
+    <div class="formula" style="font-size:40px" id="oddText"><b>${oddN}</b> 是单数还是双数？</div>
     <button class="btn helper" onclick="makePairs()">🤝 让它们两个两个手拉手</button>`;
   renderOptions([{ label:'👫<br>双数（偶数）', value:'even' }, { label:'🧍<br>单数（奇数）', value:'odd' }], true);
-  say('宝可梦们要两个两个找朋友。数一数，是单数还是双数？');
+  say(`${zh(oddN)}，有${zhm(oddN)}个宝可梦。${zh(oddN)}是单数还是双数？`);
   after = () => { makePairs(true); say(ans==='even' ? `答对啦！${zh(oddN)}是双数，每个宝可梦都有好朋友！` : `答对啦！${zh(oddN)}是单数，有一个宝可梦落单了。`); };
 }
 function makePairs(silent){
@@ -495,7 +496,7 @@ function makePairs(silent){
   for (let i=0;i+1<oddN;i+=2) h += `<div class="pair"><span class="item">${oddEmoji}</span><span class="item">${oddEmoji}</span></div>`;
   if (oddN % 2) h += `<div class="pair alone"><span class="item">${oddEmoji}</span><small>没有朋友😢</small></div>`;
   $('oddArea').innerHTML = h + '</div>';
-  $('oddText').textContent = `一共 ${oddN} 个`;
+  $('oddText').innerHTML = `<b>${oddN}</b> 是${oddN%2 ? '单数（奇数）' : '双数（偶数）'}`;
   if (!silent) say(oddN%2 ? '看！有一个宝可梦落单了！' : '看！每个宝可梦都有好朋友！');
 }
 
