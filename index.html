@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>恐龙小精灵数学乐园</title>
+<title>恐龙小精灵学习乐园</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body { margin: 0; height: 100%; }
@@ -74,6 +74,41 @@
   .pcard.done { background: #dcfce7; border-color: #4ade80; pointer-events: none; animation: pop .4s; }
   .pcard.done .num, .pcard.done .dots { display: none; }
   .pcard.done::after { content: attr(data-pal); font-size: 52px; }
+  /* 学科选择 */
+  .subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; width: 100%; max-width: 800px; margin-top: 20px; }
+  .subj { padding: 36px 20px; }
+  .subj .icon { font-size: 120px; }
+  .subj h2 { font-size: 48px; }
+  .subj.math { border-color: #3b82f6; background: linear-gradient(#fff, #dbeafe); }
+  .subj.chn { border-color: #e11d48; background: linear-gradient(#fff, #ffe4e6); }
+  .subj.chn .icon { color: #e11d48; font-weight: bold; }
+
+  /* 语文 */
+  .hz { font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", serif; }
+  .tzg { background: #fff !important; border: 5px solid #e11d48; color: #222; font-family: "KaiTi", "STKaiti", "Kaiti SC", "楷体", serif; font-size: 80px !important; min-width: 130px; position: relative; }
+  .tzg::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 20px;
+    background: linear-gradient(to right, transparent calc(50% - 1px), rgba(225,29,72,.3) calc(50% - 1px), rgba(225,29,72,.3) calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(to bottom, transparent calc(50% - 1px), rgba(225,29,72,.3) calc(50% - 1px), rgba(225,29,72,.3) calc(50% + 1px), transparent calc(50% + 1px)); }
+  .tzg.right { background: #bbf7d0 !important; }
+  .bigEmoji { font-size: clamp(100px, 20vw, 170px); line-height: 1.1; animation: pop .5s; }
+  .word { font-size: 60px; color: #e11d48; font-weight: bold; margin-top: 6px; }
+  .mgrid { display: grid; gap: 14px; }
+  .mcard { width: clamp(80px, 20vw, 130px); height: clamp(90px, 22vw, 140px); border-radius: 22px; background: #fde68a; border: 5px solid #f59e0b; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.12); font-size: clamp(44px, 9vw, 72px); }
+  .mcard .front { display: none; } .mcard .back { display: block; }
+  .mcard.open { background: #fff; border-color: #a78bfa; animation: pop .35s; }
+  .mcard.open .front { display: block; } .mcard.open .back { display: none; }
+  .mcard.matched { background: #dcfce7; border-color: #4ade80; pointer-events: none; }
+  .poemPic { font-size: 80px; }
+  .ptitle { font-size: 44px; font-weight: bold; }
+  .pauthor { font-size: 22px; color: #888; margin-bottom: 10px; }
+  .poem { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .pline { font-size: clamp(36px, 7vw, 58px); letter-spacing: 6px; padding: 2px 14px; border-radius: 16px; cursor: pointer; transition: background .3s, transform .3s; }
+  .pline.reading { background: #fef08a; transform: scale(1.08); }
+  .pline.dim { opacity: .3; }
+  .pline .blank { display: inline-block; min-width: 1.1em; border-bottom: 5px solid #e11d48; color: #e11d48; animation: bob 1.2s infinite; }
+  .pline .blank.filled { animation: pop .5s; background: #bbf7d0; border-radius: 10px; }
+  .pcardP { position: relative; }
+  .pcardP .done { position: absolute; top: 10px; right: 14px; font-size: 30px; }
   .levels { margin: 22px 0 6px; display: flex; gap: 14px; align-items: center; font-size: 22px; background: rgba(255,255,255,.8); padding: 10px 18px; border-radius: 30px; }
   .levels .btn { font-size: 22px; padding: 10px 20px; background: #eee; }
   .levels .btn.on { background: #ffd23f; }
@@ -160,8 +195,22 @@
       <button class="btn pill" onclick="openCollection()">📖 我的小精灵 <span class="monCount">0</span></button>
     </div>
   </div>
-  <h1>🦖 恐龙小精灵数学乐园 ⚡</h1>
+  <h1>🦖 恐龙小精灵学习乐园 ⚡</h1>
   <div class="subtitle">答对得星星 ⭐，每 3 颗星收服一只新伙伴！</div>
+  <div class="subjects">
+    <div class="card subj math" onclick="openMenu('math')"><div class="icon">🔢</div><h2>数学</h2><p>加减法 · 单双数 · 分解</p></div>
+    <div class="card subj chn" onclick="openMenu('chinese')"><div class="icon hz">字</div><h2>语文</h2><p>认字 · 学古诗</p></div>
+  </div>
+</div>
+
+<!-- 数学菜单 -->
+<div id="math" class="screen">
+  <div class="topbar">
+    <button class="btn round" onclick="goHome()">🏠</button>
+    <div class="gtitle">🔢 数学乐园</div>
+    <div class="pill">⭐ <span class="starCount">0</span></div>
+  </div>
+  <div class="section">➕ 加减法 和 单双数</div>
   <div class="cards">
     <div class="card c1" onclick="startGame('add')"><div class="icon">🥚</div><h2>恐龙蛋孵化</h2><p>学加法 ➕</p></div>
     <div class="card c2" onclick="startGame('sub')"><div class="icon">🦖</div><h2>贪吃小恐龙</h2><p>学减法 ➖</p></div>
@@ -181,10 +230,39 @@
   </div>
 </div>
 
+<!-- 语文菜单 -->
+<div id="chinese" class="screen">
+  <div class="topbar">
+    <button class="btn round" onclick="goHome()">🏠</button>
+    <div class="gtitle">📖 语文乐园</div>
+    <div class="pill">⭐ <span class="starCount">0</span></div>
+  </div>
+  <div class="section">🔤 认字</div>
+  <div class="cards">
+    <div class="card c1" onclick="startGame('hear')"><div class="icon">👂</div><h2>听音找字</h2><p>听一听，是哪个字</p></div>
+    <div class="card c2" onclick="startGame('pic')"><div class="icon">🖼️</div><h2>看图找字</h2><p>图片里是什么字</p></div>
+    <div class="card c3" onclick="startGame('mem')"><div class="icon">🥚</div><h2>字宝宝翻翻乐</h2><p>字和图片配一对</p></div>
+  </div>
+  <div class="section">📜 学古诗</div>
+  <div class="cards">
+    <div class="card c6" onclick="openMenu('poems')"><div class="icon">📜</div><h2>古诗乐园</h2><p>听古诗 · 填字挑战</p></div>
+  </div>
+</div>
+
+<!-- 古诗列表 -->
+<div id="poems" class="screen">
+  <div class="topbar">
+    <button class="btn round" onclick="openMenu('chinese')">⬅️</button>
+    <div class="gtitle">📜 古诗乐园</div>
+    <div class="pill">⭐ <span class="starCount">0</span></div>
+  </div>
+  <div class="cards" id="poemList" style="margin-top:16px"></div>
+</div>
+
 <!-- 游戏页 -->
 <div id="game" class="screen">
   <div class="topbar">
-    <button class="btn round" onclick="goHome()">🏠</button>
+    <button class="btn round" onclick="goBack()">⬅️</button>
     <div class="gtitle" id="gtitle"></div>
     <div style="display:flex;gap:10px;align-items:center">
       <button class="btn round musicBtn" onclick="toggleMusic()">🎵</button>
@@ -289,18 +367,19 @@ function openVoice(){
 }
 function pickVoice(name){ state.voice = name; save(); loadVoice(); say('你好呀！我是你的数学小伙伴！'); }
 
-function say(t, remember=true){
+function say(t, remember=true, onEnd=null, rate=null){
   if (remember) lastVoice = t;
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   u.lang = 'zh-CN';
   const natural = zhVoice && voiceScore(zhVoice) >= 30;
-  u.rate = natural ? 0.95 : 0.9;
+  u.rate = rate || (natural ? 0.95 : 0.9);
   u.pitch = natural ? 1.05 : 1.1;
   if (zhVoice) u.voice = zhVoice;
   u.onstart = () => duckMusic(true);
-  u.onend = u.onerror = () => duckMusic(false);
+  u.onend = () => { duckMusic(false); if (onEnd) onEnd(); };
+  u.onerror = () => duckMusic(false);
   speechSynthesis.speak(u);
 }
 function repeatVoice(){ say(lastVoice); }
@@ -406,7 +485,15 @@ function refresh(){
 }
 const unlocked = () => Math.floor(state.stars / STARS_PER_MON);
 function setLevel(m){ state.max = m; save(); refresh(); say(m===5 ? '数到五' : '数到十'); }
-function goHome(){ window.speechSynthesis && speechSynthesis.cancel(); show('home'); }
+function goHome(){ window.speechSynthesis && speechSynthesis.cancel(); qid++; show('home'); }
+const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', share:'math', pair:'math', hear:'chinese', pic:'chinese', mem:'chinese', poem:'poems' };
+function openMenu(id){
+  window.speechSynthesis && speechSynthesis.cancel(); qid++;
+  if (id === 'poems') renderPoemList();
+  show(id);
+  say({math:'数学乐园，选一个游戏吧！', chinese:'语文乐园，我们来认字、学古诗吧！', poems:'想学哪一首古诗呢？'}[id] || '');
+}
+function goBack(){ openMenu(PARENT[game] || 'home'); }
 
 function openCollection(){
   const n = unlocked();
@@ -438,11 +525,11 @@ function numberOptions(correct, min, max){
   while (s.size < 3) s.add(s.size + max); // 兜底
   return [...s].sort(()=>Math.random()-.5);
 }
-function renderOptions(list, wide){
+function renderOptions(list, wide, cls){
   $('options').innerHTML = '';
   list.forEach(o=>{
     const b = document.createElement('button');
-    b.className = 'btn opt' + (wide?' wide':'');
+    b.className = 'btn opt' + (wide?' wide':'') + (cls?' '+cls:'');
     b.innerHTML = o.label ?? o;
     b.onclick = () => answer(b, o.value ?? o);
     $('options').appendChild(b);
@@ -454,7 +541,8 @@ let qid = 0;
 function next(){
   locked = false; countN = 0; after = null; qid++;
   $('options').innerHTML = '';
-  ({add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair})[game]();
+  ({add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair,
+    hear:qHear, pic:qPic, mem:qMem, poem:qPoem})[game]();
 }
 
 // 答对后：加星星、放彩带，过一会儿进入下一题（或者收服新伙伴）
@@ -478,7 +566,7 @@ function answer(btn, val){
     award();
   } else {
     btn.classList.add('wrong'); btn.disabled = true; sBad();
-    say(pick(['再数一数哦！','差一点点，再试试！','没关系，再想想！']));
+    say(PARENT[game]==='math' ? pick(['再数一数哦！','差一点点，再试试！','没关系，再想想！']) : pick(['不是这个哦，再试试！','差一点点，再看看！']), false);
   }
 }
 function showModal(m){ $('mBig').textContent = m[0]; $('mName').textContent = m[1]; $('modal').classList.add('show'); confetti(); say(`太厉害了！你收服了${m[1]}！`); }
@@ -714,6 +802,170 @@ function tapCard(el){
     [first, el].forEach(c=>{ c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad'); });
     sBad(); say(`${zh(a)}和${zh(b)}合起来是${zh(a+b)}，不是${zh(ans)}哦，再找找！`);
   }
+}
+
+// =====================================================
+// ===================== 语文 ==========================
+// =====================================================
+// [字, 图片, 词语]
+const CHARS = [
+  ['山','⛰️','大山'],['水','💧','喝水'],['火','🔥','大火'],['日','☀️','日出'],['月','🌙','月亮'],
+  ['人','🧍','大人'],['口','👄','开口'],['目','👁️','目光'],['耳','👂','耳朵'],['手','✋','小手'],
+  ['足','🦶','足球'],['心','❤️','爱心'],['木','🌳','木头'],['禾','🌾','禾苗'],['竹','🎋','竹子'],
+  ['花','🌸','花朵'],['草','🌿','小草'],['果','🍎','水果'],['米','🍚','大米'],['云','☁️','白云'],
+  ['雨','🌧️','下雨'],['风','🌬️','大风'],['雪','❄️','雪花'],['星','⭐','星星'],['石','🪨','石头'],
+  ['牛','🐮','小牛'],['羊','🐑','小羊'],['马','🐴','小马'],['鱼','🐟','小鱼'],['鸟','🐦','小鸟'],
+  ['虫','🐛','虫子'],['猫','🐱','小猫'],['狗','🐶','小狗'],['兔','🐰','小兔'],['虎','🐯','老虎'],
+  ['龙','🐉','恐龙'],['门','🚪','大门'],['车','🚗','汽车'],['书','📖','看书'],['爸','👨','爸爸'],
+  ['妈','👩','妈妈'],['上','⬆️','上面'],['下','⬇️','下面'],['大','🐘','大象'],['小','🐜','小蚂蚁']
+];
+const CH = Object.fromEntries(CHARS.map(c=>[c[0], c]));
+const shuffle = a => a.map(v=>[Math.random(), v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function charOptions(correct, n=3, avoid=''){
+  const pool = shuffle(CHARS.map(c=>c[0]).concat([...'一二三四五六七八九十天白红中不'])).filter(c=>c!==correct && !avoid.includes(c));
+  return shuffle([correct, ...[...new Set(pool)].slice(0, n-1)]);
+}
+const zhIntro = c => `${c[0]}，${c[2]}的${c[0]}`;
+
+// ===== 游戏8：听音找字 =====
+function qHear(){
+  $('gtitle').textContent = '👂 听音找字';
+  const c = pick(CHARS); ans = c[0];
+  $('stage').innerHTML = `
+    <div class="bigEmoji" id="reveal" onclick="repeatVoice()" style="cursor:pointer">🔊</div>
+    <div id="word" class="word hz"></div>
+    <div class="hint">听一听，是哪个字？听不清就点 🔊</div>`;
+  renderOptions(charOptions(ans), false, 'tzg');
+  say(`${zhIntro(c)}。哪个是“${c[0]}”字？`);
+  after = () => { $('reveal').textContent = c[1]; $('word').textContent = c[2]; say(`对啦！这是${zhIntro(c)}！`); };
+}
+
+// ===== 游戏9：看图找字 =====
+function qPic(){
+  $('gtitle').textContent = '🖼️ 看图找字';
+  const c = pick(CHARS); ans = c[0];
+  $('stage').innerHTML = `
+    <div class="bigEmoji">${c[1]}</div>
+    <div id="word" class="word hz">${c[2].replace(c[0], '<span style="border-bottom:5px solid #e11d48">？</span>')}</div>
+    <div class="hint">看看图片，下面的字宝宝哪个是它？</div>`;
+  renderOptions(charOptions(ans), false, 'tzg');
+  say(`看看图片，这是${c[2]}。哪个是“${c[0]}”字呢？`);
+  after = () => { $('word').textContent = c[2]; say(`对啦！${zhIntro(c)}！`); };
+}
+
+// ===== 游戏10：字宝宝翻翻乐（记忆配对）=====
+let memFirst = null, memLeft = 0, memBusy = false;
+function qMem(){
+  $('gtitle').textContent = '🥚 字宝宝翻翻乐';
+  const k = state.max === 5 ? 3 : 4;
+  const picks = shuffle(CHARS).slice(0, k);
+  memFirst = null; memLeft = k; memBusy = false;
+  const cards = shuffle(picks.flatMap(c=>[[c[0],'zi'],[c[0],'pic']]));
+  $('stage').innerHTML = `
+    <div class="mgrid" style="grid-template-columns:repeat(${k===3?3:4},1fr)">${cards.map(([z,t])=>
+      `<div class="mcard" data-c="${z}" data-t="${t}" onclick="flipMem(this)"><span class="back">🥚</span><span class="front ${t==='zi'?'hz':''}">${t==='zi'?z:CH[z][1]}</span></div>`).join('')}</div>
+    <div class="hint">翻开恐龙蛋，把字和它的图片配成一对！</div>`;
+  say('翻开恐龙蛋，把字宝宝和它的图片，配成一对吧！');
+}
+function flipMem(el){
+  if (memBusy || locked || el.classList.contains('open')) return;
+  el.classList.add('open'); sTap();
+  const c = CH[el.dataset.c];
+  say(el.dataset.t==='zi' ? c[0] : c[2], false);
+  if (!memFirst){ memFirst = el; return; }
+  const f = memFirst; memFirst = null;
+  if (f.dataset.c === el.dataset.c){
+    f.classList.add('matched'); el.classList.add('matched'); memLeft--;
+    if (memLeft === 0){ say(`${zhIntro(c)}！全部配对成功啦！`); award(1, 3500); }
+    else { tone(784,.15,0,'triangle'); tone(1046,.2,.1,'triangle'); setTimeout(()=>say(`配对成功！${zhIntro(c)}！`, false), 500); }
+  } else {
+    memBusy = true;
+    setTimeout(()=>{ f.classList.remove('open'); el.classList.remove('open'); memBusy = false; }, 1200);
+  }
+}
+
+// ===== 古诗 =====
+// keys：每一句要挖空的字
+const POEMS = [
+  { title:'咏鹅', dyn:'唐', author:'骆宾王', pic:'🦢', lines:['鹅，鹅，鹅','曲项向天歌','白毛浮绿水','红掌拨清波'], keys:['鹅','天','水','红'] },
+  { title:'一去二三里', dyn:'宋', author:'邵雍', pic:'🏡', lines:['一去二三里','烟村四五家','亭台六七座','八九十枝花'], keys:['二','四','六','花'] },
+  { title:'静夜思', dyn:'唐', author:'李白', pic:'🌙', lines:['床前明月光','疑是地上霜','举头望明月','低头思故乡'], keys:['月','上','明','头'] },
+  { title:'春晓', dyn:'唐', author:'孟浩然', pic:'🌸', lines:['春眠不觉晓','处处闻啼鸟','夜来风雨声','花落知多少'], keys:['不','鸟','风','花'] },
+  { title:'悯农', dyn:'唐', author:'李绅', pic:'🌾', lines:['锄禾日当午','汗滴禾下土','谁知盘中餐','粒粒皆辛苦'], keys:['日','下','中','苦'] },
+  { title:'画', dyn:'唐', author:'王维', pic:'🖼️', lines:['远看山有色','近听水无声','春去花还在','人来鸟不惊'], keys:['山','水','花','鸟'] },
+  { title:'登鹳雀楼', dyn:'唐', author:'王之涣', pic:'🏯', lines:['白日依山尽','黄河入海流','欲穷千里目','更上一层楼'], keys:['山','河','目','上'] },
+  { title:'江南', dyn:'汉', author:'汉乐府', pic:'🐟', lines:['江南可采莲','莲叶何田田','鱼戏莲叶间','鱼戏莲叶东','鱼戏莲叶西','鱼戏莲叶南','鱼戏莲叶北'], keys:['南','叶','鱼','东','西','南','北'] },
+  { title:'池上', dyn:'唐', author:'白居易', pic:'🛶', lines:['小娃撑小艇','偷采白莲回','不解藏踪迹','浮萍一道开'], keys:['小','白','不','一'] },
+  { title:'咏柳', dyn:'唐', author:'贺知章', pic:'🌳', lines:['碧玉妆成一树高','万条垂下绿丝绦','不知细叶谁裁出','二月春风似剪刀'], keys:['一','下','叶','风'] }
+];
+let poemIdx = 0, poemStep = -1;
+function renderPoemList(){
+  const learned = state.poems || {};
+  $('poemList').innerHTML = POEMS.map((p,i)=>`
+    <div class="card pcardP ${['c1','c2','c3','c4','c5','c6','c7'][i%7]}" onclick="openPoem(${i})">
+      ${learned[i] ? '<span class="done">🏅</span>' : ''}
+      <div class="icon">${p.pic}</div><h2 class="hz">${p.title}</h2><p>${p.dyn} · ${p.author}</p></div>`).join('');
+}
+function openPoem(i){ poemIdx = i; poemStep = -1; game = 'poem'; show('game'); next(); }
+function poemHTML(p, mode){ // mode: 'learn' | 第几句在挖空
+  return `<div class="poemPic">${p.pic}</div><div class="ptitle hz">${p.title}</div><div class="pauthor">${p.dyn} · ${p.author}</div>
+    <div class="poem hz">${p.lines.map((l,i)=>{
+      let txt = l, cls = '';
+      if (mode !== 'learn'){
+        if (i === mode){ const k = l.indexOf(p.keys[i]); txt = l.slice(0,k) + `<span class="blank" id="blank">？</span>` + l.slice(k+1); }
+        else if (i > mode) cls = 'dim';
+      }
+      return `<div class="pline ${cls}" id="pl${i}" onclick="readLine(${i})">${txt}</div>`;
+    }).join('')}</div>`;
+}
+function readLine(i){ const p = POEMS[poemIdx]; hl(i); say(p.lines[i].replace(/，/g,''), false, ()=>hl(-1), 0.8); }
+function hl(i){ document.querySelectorAll('.pline').forEach((e,j)=>e.classList.toggle('reading', j===i)); }
+function readPoem(){
+  const p = POEMS[poemIdx], my = qid;
+  const line = i => {
+    if (my !== qid) return;
+    if (i >= p.lines.length){ hl(-1); return; }
+    hl(i); say(p.lines[i].replace(/，/g,''), false, ()=>setTimeout(()=>line(i+1), 250), 0.8);
+  };
+  hl(-1);
+  say(`${p.title}，${p.dyn}，${p.author}`, true, ()=>setTimeout(()=>line(0), 300), 0.85);
+}
+function qPoem(){
+  const p = POEMS[poemIdx];
+  if (poemStep < 0){ // 学一学
+    $('gtitle').textContent = '📜 ' + p.title;
+    $('stage').innerHTML = poemHTML(p, 'learn') + `
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+        <button class="btn helper" onclick="readPoem()">▶ 读给我听</button>
+        <button class="btn helper" style="background:#fbbf24" onclick="poemStep=0;next()">🎮 填字挑战</button>
+      </div>
+      <div class="hint">👆 点一句诗，就会读这一句</div>`;
+    readPoem();
+    return;
+  }
+  if (poemStep >= p.lines.length){ // 学会啦
+    state.poems = state.poems || {}; state.poems[poemIdx] = true; save();
+    $('gtitle').textContent = '🏅 学会啦！';
+    $('stage').innerHTML = `<div style="font-size:34px;font-weight:bold;color:#e11d48">🎉 你学会了《${p.title}》！🎉</div>` + poemHTML(p, 'learn') + `
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">
+        <button class="btn helper" onclick="readPoem()">▶ 再读一遍</button>
+        <button class="btn helper" style="background:#fbbf24" onclick="openMenu('poems')">📚 换一首</button>
+      </div>`;
+    confetti(); readPoem();
+    return;
+  }
+  const line = p.lines[poemStep], key = p.keys[poemStep];
+  ans = key;
+  $('gtitle').textContent = `📜 ${p.title}（${poemStep+1}/${p.lines.length}）`;
+  $('stage').innerHTML = poemHTML(p, poemStep) + `<div class="hint">听一听，这一句缺了哪个字？</div>`;
+  hl(poemStep);
+  renderOptions(charOptions(key, 3, line), false, 'tzg');
+  say(`听一听：${line.replace(/，/g,'')}。缺了哪个字呢？`, true, null, 0.85);
+  after = () => {
+    const b = $('blank'); b.textContent = key; b.classList.add('filled');
+    say(`对啦！${line.replace(/，/g,'')}！`, false, null, 0.85);
+    poemStep++;
+  };
 }
 
 refresh();
