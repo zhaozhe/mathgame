@@ -19,8 +19,18 @@ const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', s
 // ---------- 存档 ----------
 const DEF = { v:2, stars:0, egg:0, hatched:0, mons:{}, medals:0, level:'auto', autoMax:5, streakOK:0, music:true, voice:null,
   poems:{}, zi:{}, ziLevel:0, ziFocus:0, days:{}, stat:{}, daily:{date:'', n:0, done:false}, streak:0, lastDone:'', restMin:20 };
-let state = Object.assign(JSON.parse(JSON.stringify(DEF)), JSON.parse(localStorage.getItem('dinoMath') || '{}'));
-if (!state.v || state.v < 2) migrate();
+const RAW = JSON.parse(localStorage.getItem('dinoMath') || '{}');
+let state = Object.assign(JSON.parse(JSON.stringify(DEF)), RAW);
+if (Object.keys(RAW).length && !RAW.v) migrate();
+// 修复：早先升级时没有转换旧小精灵的存档
+if (!state.fix1){
+  if (state.hatched === 0 && !Object.keys(state.mons).length && state.stars >= 3){
+    const n = Math.min(Math.floor(state.stars/3), MONSTERS.length);
+    for (let i=0;i<n;i++) state.mons[i] = { s:0 };
+    state.hatched = n; state.egg = state.stars % 3;
+  }
+  state.fix1 = true;
+}
 function migrate(){ // 从旧版本升级：保留星星、小精灵、学过的古诗
   const n = Math.min(Math.floor((state.stars||0)/3), MONSTERS.length);
   state.mons = {}; for (let i=0;i<n;i++) state.mons[i] = { s:0 };
