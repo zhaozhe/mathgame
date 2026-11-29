@@ -213,7 +213,7 @@ const maxStage = i => POKE[i].st.length - 1;
 function monHTML(i, sOver){
   const st = state.mons[i] || { s:0 }, s = sOver ?? st.s, n = POKE[i].st.length;
   const cls = POKE[i].L ? 'legend' : (s === 0 || n === 1 ? 's0' : (s === n-1 ? 's2' : 's1'));
-  return `<span class="mon-e ${cls} ${st.sh && sOver === undefined ? 'shiny' : ''}">${POKE[i].st[s][0]}</span>`;
+  return `<span class="mon-e ${cls} ${st.sh && sOver === undefined ? 'shiny' : ''}"><img class="pkimg" src="img/p${i}.jpg" alt="${POKE[i].st[s][1]}"></span>`;
 }
 const ballHTML = (cls='') => `<span class="pb ${cls}"></span>`;
 function hatch(){
@@ -839,10 +839,10 @@ function renderArena(){
       <div class="side-foe">
         <div class="hpbox"><b>${f.L ? '传说的' : '野生的'} ${monName(foe,0)}</b> <span class="type" style="background:${TYPES[f.t][0]}">${f.t}</span>
           <div class="hp"><i id="foeHp" style="width:${foeHP/foeMax*100}%"></i></div></div>
-        <div class="pk" id="foeE">${f.st[0][0]}</div>
+        <div class="pk" id="foeE"><img class="pkimg" src="img/p${foe}.jpg" alt="${monName(foe,0)}"></div>
       </div>
       <div class="side-me">
-        <div class="pk" id="meE"><span class="flip">${POKE[partner.i].st[partner.s][0]}</span></div>
+        <div class="pk" id="meE"><span class="flip">${partner.mine ? monHTML(partner.i) : `<img class="pkimg" src="img/p${partner.i}.jpg" alt="${pName}">`}</span></div>
         <div class="hpbox"><b>${partner.mine ? '我的' : '借来的'} ${pName}</b> <span class="type" style="background:${TYPES[POKE[partner.i].t][0]}">${POKE[partner.i].t}</span>
           <div class="hearts" id="hearts">${'❤️'.repeat(myHP)}${'🤍'.repeat(3-myHP)}</div></div>
       </div>
@@ -925,7 +925,7 @@ function openCollection(){
     return st
       ? `<div class="mon" onclick="say('${monName(i, st.s)}，${p.t}属性')"><div class="no">${no}</div><span class="e">${monHTML(i)}</span><div class="n">${monName(i, st.s)}</div>
           <div class="lv">${type} ${'●'.repeat(st.s+1)}${'○'.repeat(maxStage(i)-st.s)}${st.sh?' ✨':''}</div></div>`
-      : `<div class="mon locked"><div class="no">${no}</div><span class="e">${p.st[0][0]}</span><div class="n">${p.L ? '传说宝可梦' : '？？？'}</div><div class="lv">&nbsp;</div></div>`;
+      : `<div class="mon locked"><div class="no">${no}</div><span class="e"><img class="pkimg" src="img/p${i}.jpg" alt="?"></span><div class="n">${p.L ? '传说宝可梦' : '？？？'}</div><div class="lv">&nbsp;</div></div>`;
   }).join('');
   show('collect');
   say(owned ? `你已经收服了${zhm(owned)}只宝可梦啦！` : '快去答题，扔出精灵球吧！');
