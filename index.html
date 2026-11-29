@@ -94,6 +94,9 @@
   .modal h2 { font-size: 34px; margin: 6px 0; color: #ff7b54; }
   .modal .btn { font-size: 30px; padding: 14px 40px; background: #4ade80; margin-top: 14px; }
 
+  #voiceSel { width: 100%; font-size: 20px; padding: 10px; border-radius: 14px; margin: 10px 0; font-family: inherit; }
+  .tips { font-size: 17px; line-height: 1.6; background: #fff8e1; border-radius: 16px; padding: 12px 16px; margin: 12px 0; color: #555; }
+  .musicBtn.off { opacity: .4; }
   .confetti { position: fixed; top: -60px; font-size: 40px; z-index: 40; pointer-events: none; animation: fall linear forwards; }
 
   @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
@@ -110,7 +113,11 @@
 <div id="home" class="screen active">
   <div class="topbar">
     <div class="pill">⭐ <span class="starCount">0</span></div>
-    <button class="btn pill" onclick="openCollection()">📖 我的小精灵 <span class="monCount">0</span></button>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn round musicBtn" onclick="toggleMusic()">🎵</button>
+      <button class="btn round" onclick="openVoice()">🗣️</button>
+      <button class="btn pill" onclick="openCollection()">📖 我的小精灵 <span class="monCount">0</span></button>
+    </div>
   </div>
   <h1>🦖 恐龙小精灵数学乐园 ⚡</h1>
   <div class="subtitle">答对得星星 ⭐，每 3 颗星收服一只新伙伴！</div>
@@ -133,6 +140,7 @@
     <button class="btn round" onclick="goHome()">🏠</button>
     <div class="gtitle" id="gtitle"></div>
     <div style="display:flex;gap:10px;align-items:center">
+      <button class="btn round musicBtn" onclick="toggleMusic()">🎵</button>
       <button class="btn round" onclick="repeatVoice()">🔊</button>
       <div class="pill">⭐ <span class="starCount">0</span></div>
     </div>
@@ -161,6 +169,22 @@
   </div>
 </div>
 
+<!-- 声音设置 -->
+<div class="modal" id="voiceModal">
+  <div class="box" style="text-align:left;max-width:560px">
+    <h2 style="text-align:center">🗣️ 选择说话的声音</h2>
+    <select id="voiceSel" onchange="pickVoice(this.value)"></select>
+    <div style="text-align:center"><button class="btn" style="background:#7ee0ff" onclick="say('小朋友你好！我们一起来数恐龙蛋吧，一，二，三！')">▶ 试听</button></div>
+    <div class="tips">
+      <b>想要更自然的声音？</b><br>
+      💻 电脑：用 <b>Edge 浏览器</b>打开，选带 <b>“Xiaoxiao / Xiaoyi（Natural）”</b>的声音，最像真人。<br>
+      📱 iPad / iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 中文，下载 <b>“婷婷（增强）”</b>或<b>“莉莉（优化）”</b>，然后回到这里选择。<br>
+      🤖 安卓：用 Chrome，选 <b>Google 普通话</b>。
+    </div>
+    <div style="text-align:center"><button class="btn" onclick="$('voiceModal').classList.remove('show')">好了</button></div>
+  </div>
+</div>
+
 <script>
 // ===== 数据 =====
 const MONSTERS = [
@@ -182,32 +206,132 @@ const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
 const pick = arr => arr[rand(0,arr.length-1)];
 const $ = id => document.getElementById(id);
 
-// ===== 声音 =====
-let zhVoice = null;
-function loadVoice(){ const v = speechSynthesis.getVoices(); zhVoice = v.find(x=>x.lang==='zh-CN') || v.find(x=>x.lang.startsWith('zh')) || null; }
+// ===== 中文数字（让“2个”读成“两个”）=====
+const ZH = ['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+const zh = n => ZH[n] ?? String(n);
+const zhm = n => n === 2 ? '两' : zh(n);   // 用在量词前：两个
+
+// ===== 人声：自动挑最自然的声音 =====
+let voices = [], zhVoice = null;
+function voiceScore(v){
+  const n = v.name, l = v.lang.replace('_','-');
+  let s = 0;
+  if (/Xiaoxiao|晓晓/i.test(n)) s += 60;
+  if (/Xiaoyi|晓伊|Xiaochen|Xiaohan|Xiaomeng/i.test(n)) s += 55;
+  if (/Natural/i.test(n)) s += 40;
+  if (/Online/i.test(n)) s += 25;
+  if (/Premium|优化/i.test(n)) s += 38;
+  if (/Enhanced|增强/i.test(n)) s += 32;
+  if (/Google/i.test(n)) s += 20;
+  if (/Tingting|婷婷|Lili|莉莉|Yu-shu|Yaoyao|Huihui/i.test(n)) s += 8;
+  if (l === 'zh-CN') s += 10;
+  if (/HK|yue/i.test(l)) s -= 30;
+  return s;
+}
+function loadVoice(){
+  voices = speechSynthesis.getVoices().filter(v=>/^zh|^cmn/i.test(v.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a));
+  zhVoice = voices.find(v=>v.name===state.voice) || voices[0] || null;
+}
 if ('speechSynthesis' in window){ loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+function openVoice(){
+  loadVoice();
+  $('voiceSel').innerHTML = voices.length
+    ? voices.map(v=>`<option value="${v.name}" ${zhVoice&&v.name===zhVoice.name?'selected':''}>${voiceScore(v)>=40?'⭐ ':''}${v.name}</option>`).join('')
+    : '<option>这个浏览器没有中文声音</option>';
+  $('voiceModal').classList.add('show');
+}
+function pickVoice(name){ state.voice = name; save(); loadVoice(); say('你好呀！我是你的数学小伙伴！'); }
+
 function say(t, remember=true){
   if (remember) lastVoice = t;
   if (!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
-  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.2;
+  u.lang = 'zh-CN';
+  const natural = zhVoice && voiceScore(zhVoice) >= 30;
+  u.rate = natural ? 0.95 : 0.9;
+  u.pitch = natural ? 1.05 : 1.1;
   if (zhVoice) u.voice = zhVoice;
+  u.onstart = () => duckMusic(true);
+  u.onend = u.onerror = () => duckMusic(false);
   speechSynthesis.speak(u);
 }
 function repeatVoice(){ say(lastVoice); }
 
+// ===== 音效 =====
 let actx = null;
+function ctx(){
+  actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
 function tone(f, d, delay=0, type='sine'){
   try {
-    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain();
+    const a = ctx();
+    const o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.value = f;
-    const t = actx.currentTime + delay;
+    const t = a.currentTime + delay;
     g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+d);
-    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d);
   } catch(e){}
 }
+
+// ===== 背景音乐：八音盒风格的小曲（程序实时生成）=====
+const _ = null;
+const MELODY = [
+  72,76,79,76, 84,79,76,79,   74,79,83,79, 81,79,74,_,
+  72,76,81,76, 79,76,72,76,   77,76,74,72, 74,_,79,_,
+  76,79,84,79, 76,72,76,79,   79,77,74,71, 74,77,79,_,
+  81,79,76,72, 77,76,74,77,   79,74,71,74, 72,_,_,_
+];
+const BASS = [48,55, 43,50, 45,52, 41,48, 48,55, 43,50, 41,48, 43,48]; // 每半小节一个
+const STEP = 60 / 112 / 2;   // 八分音符时长
+let musicGain = null, musicTimer = null, nextTime = 0, stepIdx = 0;
+const midi = m => 440 * Math.pow(2, (m-69)/12);
+function mNote(m, t, dur, vol, bass){
+  const a = actx, g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(musicGain);
+  const o1 = a.createOscillator(); o1.type = bass ? 'sine' : 'triangle'; o1.frequency.value = midi(m);
+  o1.connect(g); o1.start(t); o1.stop(t + dur + .05);
+  if (!bass){ // 加一点高八度的“叮”声，更像八音盒
+    const g2 = a.createGain(); g2.gain.value = .25; g2.connect(g);
+    const o2 = a.createOscillator(); o2.type = 'sine'; o2.frequency.value = midi(m+12);
+    o2.connect(g2); o2.start(t); o2.stop(t + dur + .05);
+  }
+}
+function scheduler(){
+  while (nextTime < actx.currentTime + 0.25){
+    const m = MELODY[stepIdx % MELODY.length];
+    if (m !== null) mNote(m, nextTime, STEP*2.2, 0.16, false);
+    if (stepIdx % 4 === 0) mNote(BASS[(stepIdx/4) % BASS.length], nextTime, STEP*3.8, 0.14, true);
+    nextTime += STEP; stepIdx++;
+  }
+}
+function startMusic(){
+  if (musicTimer || state.music === false) return;
+  try {
+    ctx();
+    if (!musicGain){ musicGain = actx.createGain(); musicGain.gain.value = 0.35; musicGain.connect(actx.destination); }
+    nextTime = actx.currentTime + 0.1;
+    musicTimer = setInterval(scheduler, 60);
+  } catch(e){}
+}
+function stopMusic(){ clearInterval(musicTimer); musicTimer = null; }
+function duckMusic(on){
+  if (!musicGain) return;
+  musicGain.gain.setTargetAtTime(on ? 0.1 : 0.35, actx.currentTime, 0.15); // 说话时音乐变小声
+}
+function toggleMusic(){
+  state.music = state.music === false; save();
+  state.music ? startMusic() : stopMusic();
+  refresh();
+}
+// 浏览器规定：要点一下屏幕后才能放声音
+document.addEventListener('pointerdown', ()=>{ if (actx && actx.state === 'suspended') actx.resume(); startMusic(); });
+document.addEventListener('visibilitychange', ()=>{ document.hidden ? stopMusic() : startMusic(); });
 const sGood = () => [523,659,784,1046].forEach((f,i)=>tone(f,.25,i*.1,'triangle'));
 const sBad  = () => { tone(220,.3,0,'square'); tone(180,.35,.15,'square'); };
 const sTap  = () => tone(880,.08,0,'triangle');
@@ -231,6 +355,7 @@ function refresh(){
   document.querySelectorAll('.starCount').forEach(e=>e.textContent=state.stars);
   document.querySelectorAll('.monCount').forEach(e=>e.textContent=Math.min(unlocked(), MONSTERS.length)+'/'+MONSTERS.length);
   document.querySelectorAll('.lvl').forEach(b=>b.classList.toggle('on', +b.dataset.max===state.max));
+  document.querySelectorAll('.musicBtn').forEach(b=>b.classList.toggle('off', state.music===false));
 }
 const unlocked = () => Math.floor(state.stars / STARS_PER_MON);
 function setLevel(m){ state.max = m; save(); refresh(); say(m===5 ? '数到五' : '数到十'); }
@@ -242,7 +367,7 @@ function openCollection(){
     ? `<div class="mon" onclick="say('${m[1]}')"><div class="e">${m[0]}</div><div class="n">${m[1]}</div></div>`
     : `<div class="mon locked"><div class="e">${m[0]}</div><div class="n">？？？</div></div>`).join('');
   show('collect');
-  say(n ? `你已经收服了${n}只小精灵！` : '快去玩游戏收服小精灵吧！');
+  say(n ? `你已经收服了${zhm(n)}只小精灵啦！` : '快去玩游戏，收服小精灵吧！');
 }
 
 // ===== 通用 =====
@@ -254,7 +379,7 @@ function items(emoji, n, cols){
 }
 function tapCount(el){
   if (el.classList.contains('counted')) return;
-  countN++; el.dataset.n = countN; el.classList.add('counted','pop'); sTap(); say(String(countN), false);
+  countN++; el.dataset.n = countN; el.classList.add('counted','pop'); sTap(); say(zh(countN), false);
 }
 function numberOptions(correct, min, max){
   const s = new Set([correct]);
@@ -317,9 +442,9 @@ function qAdd(){
   after = () => {
     $('qmark').textContent = ans;
     document.querySelectorAll('#stage .item').forEach((e,i)=>setTimeout(()=>{ e.textContent = pick(DINOS); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, i*120));
-    say(`对啦！${a}加${b}等于${ans}！小恐龙都孵出来啦！`);
+    say(`哇，对啦！${zh(a)}加${zh(b)}，等于${zh(ans)}！小恐龙都孵出来啦！`);
   };
-  say(`${a}个恐龙蛋，再加上${b}个恐龙蛋，一共有几个蛋？`);
+  say(`这里有${zhm(a)}个恐龙蛋，又来了${zhm(b)}个恐龙蛋。一共有几个蛋呢？`);
 }
 
 // ===== 游戏2：贪吃小恐龙减法 =====
@@ -334,14 +459,14 @@ function qSub(){
     <div class="formula">${a} − ${b} = <span class="q" id="qmark">?</span></div>
     <div class="hint">👆 数一数还剩下几个（打叉的被吃掉啦）</div>`;
   renderOptions(numberOptions(ans, 0, max));
-  say(`小恐龙有${a}个水果，它吃掉了${b}个，还剩几个？`);
+  say(`小恐龙有${zhm(a)}个水果，啊呜，它吃掉了${zhm(b)}个。还剩几个呢？`);
   setTimeout(()=>{
     const d = $('dino'); if (!d) return;
     d.classList.add('chomp');
     const its = [...document.querySelectorAll('#stage .item')];
     its.slice(a-b).forEach((e,i)=>setTimeout(()=>{ e.classList.add('eaten'); tone(300,.1,0,'square'); }, 300 + i*350));
   }, 2600);
-  after = () => { $('qmark').textContent = ans; say(`对啦！${a}减${b}等于${ans}！`); };
+  after = () => { $('qmark').textContent = ans; say(`真棒！${zh(a)}减${zh(b)}，等于${zh(ans)}！`); };
 }
 
 // ===== 游戏3：单数双数 =====
@@ -363,7 +488,7 @@ function qOdd(){
   say('小精灵们要两个两个找朋友。数一数，是单数还是双数？');
   after = () => {
     makePairs(true);
-    say(ans==='even' ? `对啦！${oddN}是双数，每个小精灵都有好朋友！` : `对啦！${oddN}是单数，有一个小精灵落单了！`);
+    say(ans==='even' ? `答对啦！${zh(oddN)}是双数，每个小精灵都有好朋友！` : `答对啦！${zh(oddN)}是单数，有一个小精灵落单了。`);
   };
 }
 function makePairs(silent){
@@ -395,17 +520,17 @@ function qJump(){
   $('jumpBtn').onclick = () => {
     if (steps >= b) return;
     steps++; pos += plus ? 1 : -1;
-    hopTo(pos); say(String(steps), false);
+    hopTo(pos); say(zh(steps), false);
   };
   window.onresize = () => placeJumper(pos);
   renderOptions(numberOptions(ans, 0, max));
-  say(`小恐龙在${a}号石头上，要往${plus?'前':'后'}跳${b}步，它会跳到几号石头？`);
+  say(`小恐龙站在${zh(a)}号石头上，要往${plus?'前':'后'}跳${zh(b)}步。它会跳到几号石头呢？`);
   after = () => {
     $('qmark').textContent = ans;
     let k = 0; const dir = plus?1:-1;
     pos = a + dir*steps;
     const t = setInterval(()=>{ if (pos === ans){ clearInterval(t); return; } pos += dir; hopTo(pos); }, 450);
-    say(`对啦！${a}${plus?'加':'减'}${b}等于${ans}！`);
+    say(`跳对啦！${zh(a)}${plus?'加':'减'}${zh(b)}，等于${zh(ans)}！`);
   };
 }
 function placeJumper(n){
