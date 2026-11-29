@@ -210,6 +210,12 @@
   .bdot { color: #6366f1; letter-spacing: 2px; font-size: 20px; }
   .atk { animation: atk .45s ease; } .atk2 { animation: atk2 .45s ease; }
   .hit { animation: hit .5s; } .faint { transition: all .8s; transform: translateY(40px); opacity: 0; }
+  /* 奥特曼光线 */
+  .uarena { width: 100%; max-width: 760px; background: linear-gradient(#e0f2fe 0 65%, #bbf7d0 65%); border-radius: 26px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden; margin-bottom: 10px; }
+  .uarena .pkimg { width: clamp(110px, 22vw, 170px); height: clamp(110px, 22vw, 170px); }
+  .beam { position: absolute; left: 22%; top: 44%; height: 24px; width: 0; border-radius: 14px;
+    background: linear-gradient(90deg, #38bdf8, #facc15, #f472b6, #fff); box-shadow: 0 0 18px #38bdf8, 0 0 30px #facc15; pointer-events: none; transition: width .35s ease-out; }
+  .beam.fire { width: 58%; }
   .mon-e.shiny { filter: hue-rotate(150deg) saturate(1.5) drop-shadow(0 0 10px #f0abfc); }
   .mon-e.shiny::after { content: '✨'; position: absolute; right: -.35em; top: -.1em; font-size: .4em; }
   .summary { background: rgba(255,255,255,.9); border-radius: 20px; padding: 8px 20px; font-size: 20px; font-weight: bold; margin-top: 12px; }
@@ -274,7 +280,7 @@
       <button class="btn round" onclick="openGate()" title="家长中心">👨‍👩‍👦</button>
     </div>
   </div>
-  <h1>🦖 恐龙宝可梦学习乐园 ⚡</h1>
+  <h1>🦖 恐龙 · 宝可梦 · 奥特曼乐园 ⚡</h1>
   <div class="subtitle">答对得星星 ⭐，攒满就能扔出精灵球，收服宝可梦！</div>
   <div class="daily" id="dailyBox"></div>
   <div class="subjects">
@@ -310,6 +316,7 @@
     <div class="card c6" onclick="startGame('share')"><div class="icon">🍖</div><h2>恐龙分肉肉</h2><p>找出所有分法</p></div>
     <div class="card c7" onclick="startGame('pair')"><div class="icon">⚡</div><h2>宝可梦合体</h2><p>哪两个数是好朋友</p></div>
     <div class="card c8" onclick="startGame('ten')"><div class="icon">🔟</div><h2>凑十魔法</h2><p>凑十 · 进位加法</p></div>
+    <div class="card c2" onclick="startGame('ultraMath')"><div class="icon"><img class="pkimg" src="img/u0.jpg"></div><h2>奥特曼打怪兽</h2><p>充能量 · 填缺数</p></div>
   </div>
 </div>
 
@@ -326,6 +333,7 @@
     <div class="card c1" onclick="startGame('hear')"><div class="icon">👂</div><h2>听音找字</h2><p>学新字 · 复习旧字</p></div>
     <div class="card c2" onclick="startGame('pic')"><div class="icon">🖼️</div><h2>看图找字</h2><p>图片里是什么字</p></div>
     <div class="card c3" onclick="startGame('mem')"><div class="icon">🥚</div><h2>字宝宝翻翻乐</h2><p>字和图片配一对</p></div>
+    <div class="card c7" onclick="startGame('ultraZi')"><div class="icon"><img class="pkimg" src="img/u2.jpg"></div><h2>奥特曼识字光线</h2><p>发射光线打怪兽</p></div>
     <div class="section">📜 学古诗</div>
     <div class="card c6" onclick="openMenu('poems')"><div class="icon">📜</div><h2>古诗乐园</h2><p id="poemInfo">听古诗 · 填字挑战</p></div>
   </div>
@@ -437,7 +445,7 @@
 
 <div id="toast"></div>
 
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

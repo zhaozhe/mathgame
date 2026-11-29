@@ -13,8 +13,8 @@ const CH = Object.fromEntries(ALLZI.map(c=>[c[0], c]));
 const PALS = ['🐭','🐸','🐢','🦊','🐧','🐼','🐯','🦄','🦉','🐙'];
 const DINOS = ['🦖','🦕','🐉','🐲'];
 const DAILY_GOAL = 10;
-const GNAMES = { add:'恐龙蛋孵化（加法）', sub:'贪吃小恐龙（减法）', odd:'宝可梦找朋友（单双数）', jump:'跳跳龙过河（数轴）', cave:'山洞捉迷藏（分解）', share:'恐龙分肉肉（分解）', pair:'宝可梦合体（凑数）', ten:'凑十魔法', hear:'听音找字', pic:'看图找字', mem:'字宝宝翻翻乐', poem:'古诗填字', battle:'宝可梦对战（综合）' };
-const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', share:'math', pair:'math', ten:'math', hear:'chinese', pic:'chinese', mem:'chinese', poem:'poems', battle:'home' };
+const GNAMES = { add:'恐龙蛋孵化（加法）', sub:'贪吃小恐龙（减法）', odd:'宝可梦找朋友（单双数）', jump:'跳跳龙过河（数轴）', cave:'山洞捉迷藏（分解）', share:'恐龙分肉肉（分解）', pair:'宝可梦合体（凑数）', ten:'凑十魔法', ultraMath:'奥特曼打怪兽（填缺数）', hear:'听音找字', pic:'看图找字', mem:'字宝宝翻翻乐', ultraZi:'奥特曼识字光线', poem:'古诗填字', battle:'宝可梦对战（综合）' };
+const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', share:'math', pair:'math', ten:'math', ultraMath:'math', hear:'chinese', pic:'chinese', mem:'chinese', ultraZi:'chinese', poem:'poems', battle:'home' };
 
 // ---------- 存档 ----------
 const DEF = { v:3, stars:0, egg:0, hatched:0, mons:{}, medals:0, level:'auto', autoMax:5, streakOK:0, music:true, voice:null,
@@ -299,10 +299,10 @@ function startGame(type){ game = type; show('game'); next(); }
 function next(){
   locked = false; countN = 0; after = null; qid++; firstTry = true; wrongsQ = 0;
   $('options').innerHTML = '';
-  ({ add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair, ten:qTen,
-     hear:qHear, pic:qPic, mem:qMem, poem:qPoem, battle:qBattle })[game]();
+  ({ add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair, ten:qTen, ultraMath:qUltraMath,
+     hear:qHear, pic:qPic, mem:qMem, ultraZi:qUltraZi, poem:qPoem, battle:qBattle })[game]();
 }
-const isZiQ = () => game === 'hear' || game === 'pic' || (game === 'battle' && bType === 'zi');
+const isZiQ = () => game === 'hear' || game === 'pic' || game === 'ultraZi' || (game === 'battle' && bType === 'zi');
 function answer(btn, val){
   if (locked || btn.disabled) return;
   if (val === ans){
@@ -907,6 +907,62 @@ function battleHit(){
     say(`${monName(partner.i, partner.s)}累了！别担心，宝可梦中心帮你恢复体力！再想一想哦。`, false);
     setTimeout(()=>{ myHP = 3; h(); sDing(); }, 1800);
   } else say(`${monName(foe,0)}反击了！再想一想哦！`, false);
+}
+
+// =====================================================
+// 奥特曼打怪兽（数学填缺数 + 语文识字光线）
+// =====================================================
+const ULTRAS = [['u0','奥特曼'],['u1','迪迦奥特曼'],['u2','赛罗奥特曼']];
+const KAIJUS = [['u3','钳子小怪兽'],['u4','角角小怪兽']];
+function fireBeam(){
+  const b = $('ubeam'), k = $('ukaiju'); if (!b || !k) return;
+  b.classList.add('fire');
+  [0,120,240].forEach(t=>setTimeout(()=>tone(700+t*2, .12, 0, 'sawtooth'), t));
+  setTimeout(()=>{ k.classList.add('hit'); }, 220);
+  setTimeout(()=>{ k.classList.add('faint'); }, 650);
+}
+function qUltraMath(){
+  $('gtitle').textContent = '🦸 奥特曼打怪兽';
+  const max = Math.min(M(), 10), total = rand(Math.min(4, max), max), a = rand(1, total-1);
+  ans = total - a;
+  const plus = Math.random() < .6, u = pick(ULTRAS), k = pick(KAIJUS);
+  $('stage').innerHTML = `
+    <div class="uarena">
+      <div><img class="pkimg" src="img/${u[0]}.jpg" alt="${u[1]}"></div>
+      <div class="beam" id="ubeam"></div>
+      <div id="ukaiju"><img class="pkimg" src="img/${k[0]}.jpg" alt="${k[1]}"></div>
+    </div>
+    <div class="formula">${plus ? `${a} + <span class="q" id="qmark">?</span> = ${total}` : `${total} − <span class="q" id="qmark">?</span> = ${a}`}</div>
+    <div class="hint">${'⚡'.repeat(a)} + ${'❓'.repeat(ans)} = ${total} 格能量</div>`;
+  renderOptions(numberOptions(ans, 1, total));
+  say(plus ? `${k[1]}来了！奥特曼已经有${zhm(a)}格能量，要凑够${zh(total)}格才能发射光线，还要充几格能量？`
+           : `${k[1]}有${zh(total)}格护盾，打掉几格以后，还剩${zhm(a)}格呢？`);
+  after = () => {
+    $('qmark').textContent = ans; fireBeam();
+    say(`咻！${u[1]}发射光线！${plus ? `${zh(a)}加${zh(ans)}等于${zh(total)}` : `${zh(total)}减${zh(ans)}等于${zh(a)}`}，打败${k[1]}啦！`);
+  };
+}
+function qUltraZi(){
+  $('gtitle').textContent = `🦸 奥特曼识字光线 · 第${state.ziFocus+1}关`;
+  const c = pickZi(); ans = c[0];
+  const isNew = !state.zi[c[0]], u = pick(ULTRAS), k = pick(KAIJUS);
+  $('stage').innerHTML = `
+    <div class="uarena">
+      <div><img class="pkimg" src="img/${u[0]}.jpg" alt="${u[1]}"></div>
+      <div class="beam" id="ubeam"></div>
+      <div id="ukaiju"><img class="pkimg" src="img/${k[0]}.jpg" alt="${k[1]}"></div>
+    </div>
+    ${isNew ? `<div class="newTag">🆕 新字宝宝</div><div class="tzg bigzi" style="width:120px;height:120px;font-size:90px !important">${c[0]}</div><div class="word hz" id="word" style="font-size:40px">${c[1]}</div>`
+            : `<div class="bigEmoji small" id="reveal" onclick="repeatVoice()" style="cursor:pointer">🔊</div><div id="word" class="word hz" style="font-size:44px"></div>`}
+    <div class="hint">点中正确的字，${u[1]}就会发射光线打败${k[1]}！</div>`;
+  renderOptions(charOptions(ans, 3, '', ziPool()), false, 'tzg');
+  say(isNew ? `${k[1]}带着新字来了：${zhIntro(c)}！点中“${c[0]}”字，发射光线！` : `${k[1]}来了！听一听：${zhIntro(c)}。哪个是“${c[0]}”字？`);
+  after = () => {
+    fireBeam();
+    if ($('reveal')) $('reveal').textContent = c[2] || '✨';
+    $('word').textContent = c[1];
+    say(`光线命中！这是${zhIntro(c)}，${k[1]}被打败啦！`);
+  };
 }
 
 // =====================================================
