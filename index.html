@@ -276,6 +276,7 @@
     <div class="tright">
       <button class="btn round musicBtn" onclick="toggleMusic()">🎵</button>
       <button class="btn round" onclick="openVoice()">🗣️</button>
+      <button class="btn pill" id="userBtn" onclick="openLogin()">👤 登录同步</button>
       <button class="btn pill" onclick="openCollection()">📕 图鉴 <span class="monCount">0</span></button>
       <button class="btn round" onclick="openGate()" title="家长中心">👨‍👩‍👦</button>
     </div>
@@ -443,9 +444,27 @@
   </div>
 </div>
 
+<!-- 云端登录 -->
+<div class="modal" id="loginModal">
+  <div class="box" style="max-width:480px">
+    <h2>☁️ 账号登录 · 云端同步</h2>
+    <div style="font-size:18px;color:#666;margin-bottom:12px">换手机、平板也能接着上次学！新名字会自动创建账号。</div>
+    <div style="display:flex;flex-direction:column;gap:10px;align-items:center">
+      <input id="loginUser" placeholder="小朋友名字（如：乐宝）" style="font-size:24px;padding:10px 14px;border-radius:14px;border:3px solid #ddd;width:100%;text-align:center">
+      <input id="loginPin" type="password" inputmode="numeric" maxlength="12" placeholder="数字密码（如：1234）" style="font-size:24px;padding:10px 14px;border-radius:14px;border:3px solid #ddd;width:100%;text-align:center" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="loginMsg" style="color:#e11d48;font-size:18px;margin-top:8px;min-height:24px"></div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="loginSubmit" onclick="doLogin()">登录 / 注册</button>
+      <button class="btn" id="logoutBtn" style="background:#fecaca;display:none" onclick="doLogout()">退出账号</button>
+      <button class="btn" style="background:#eee" onclick="$('loginModal').classList.remove('show')">先不登</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
-<script src="data.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

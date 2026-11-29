@@ -48,7 +48,82 @@ function migrate(){ // 从旧版本升级：保留星星、宝可梦、学过的
   ['zi','days','stat','daily'].forEach(k=>{ if (!state[k] || typeof state[k] !== 'object') state[k] = JSON.parse(JSON.stringify(DEF[k])); });
   save();
 }
-function save(){ localStorage.setItem('dinoMath', JSON.stringify(state)); }
+// ---------- 云端同步（Supabase）----------
+const SB_URL = 'https://rwhwzsgugihddzhqcvro.supabase.co';
+const SB_KEY = 'sb_publishable_LvapK8k_ZVHMHQ8Xb6cyxw_FXUrCjKV';
+let cloud = JSON.parse(localStorage.getItem('dinoAuth') || 'null');
+let syncTimer = null, syncState = '';
+async function sbRpc(fn, body){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method:'POST', headers:{ 'apikey':SB_KEY, 'Content-Type':'application/json' }, body: JSON.stringify(body)
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function save(){
+  localStorage.setItem('dinoMath', JSON.stringify(state));
+  if (!cloud) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloud, 800);
+}
+async function pushCloud(){
+  if (!cloud) return;
+  try {
+    const ok = await sbRpc('game_save', { p_user:cloud.u, p_pin:cloud.p, p_data:state });
+    syncState = ok ? '☁️' : '⚠️';
+  } catch(e){ syncState = '📴'; }
+  updateUserBtn();
+}
+function applyCloud(data){
+  if (!data || typeof data !== 'object' || !Object.keys(data).length) return;
+  state = Object.assign(JSON.parse(JSON.stringify(DEF)), data);
+  localStorage.setItem('dinoMath', JSON.stringify(state));
+  refresh();
+}
+async function syncOnLoad(){
+  if (!cloud) return;
+  try {
+    const res = await sbRpc('game_login', { p_user:cloud.u, p_pin:cloud.p, p_init:state });
+    if (res && res.ok){
+      const cs = res.data?.stars || 0;
+      if (cs > state.stars || (cs === state.stars && Object.keys(res.data?.zi||{}).length >= Object.keys(state.zi||{}).length)) applyCloud(res.data);
+      else pushCloud();
+      syncState = '☁️';
+    } else syncState = '⚠️';
+  } catch(e){ syncState = '📴'; }
+  updateUserBtn();
+}
+function openLogin(){
+  $('loginMsg').textContent = '';
+  $('loginUser').value = cloud ? cloud.u : '';
+  $('loginPin').value = '';
+  $('logoutBtn').style.display = cloud ? 'inline-block' : 'none';
+  $('loginModal').classList.add('show');
+  setTimeout(()=>$('loginUser').focus(), 100);
+}
+async function doLogin(){
+  const u = $('loginUser').value.trim().toLowerCase(), p = $('loginPin').value.trim();
+  if (!u || !p){ $('loginMsg').textContent = '请输入名字和密码哦'; return; }
+  $('loginSubmit').disabled = true; $('loginMsg').textContent = '正在连接云端……';
+  try {
+    const res = await sbRpc('game_login', { p_user:u, p_pin:p, p_init:state });
+    if (!res || !res.ok){ $('loginMsg').textContent = '密码不对哦，请再试一次'; $('loginSubmit').disabled = false; return; }
+    cloud = { u, p }; localStorage.setItem('dinoAuth', JSON.stringify(cloud));
+    if (!res.is_new && res.data && Object.keys(res.data).length) applyCloud(res.data);
+    else await pushCloud();
+    syncState = '☁️'; updateUserBtn();
+    $('loginModal').classList.remove('show');
+    toast(res.is_new ? `🎉 新建账号「${u}」并同步成功！` : `☁️ 欢迎回来，${u}！进度已同步`);
+    say(res.is_new ? `欢迎你，${u}！你的学习记录以后会自动保存！` : `欢迎回来，${u}！`, false);
+  } catch(e){ $('loginMsg').textContent = '连接失败，请检查网络（或稍后再试）'; }
+  $('loginSubmit').disabled = false;
+}
+function doLogout(){
+  if (!confirm('退出当前账号后，将只保存在这台电脑本地，确定退出吗？')) return;
+  cloud = null; localStorage.removeItem('dinoAuth'); syncState = ''; updateUserBtn();
+  $('loginModal').classList.remove('show');
+}
+function updateUserBtn(){ const b = $('userBtn'); if (b) b.textContent = cloud ? `👤 ${cloud.u} ${syncState}` : '👤 登录同步'; }
 
 let game = null, ans = null, locked = false, countN = 0, lastVoice = '', after = null, qid = 0, firstTry = true, wrongsQ = 0;
 
@@ -193,6 +268,7 @@ function refresh(){
     ${state.streak ? `<span>🔥 连续 ${state.streak} 天</span>` : ''}`;
   $('curLevel').textContent = `第 ${state.ziFocus+1} 关 · ${LEVELS[state.ziFocus].name}`;
   $('poemInfo').textContent = `已学会 ${Object.keys(state.poems).length} / ${POEMS.length} 首`;
+  updateUserBtn();
 }
 function setLevel(v){ state.level = v === 'auto' ? 'auto' : +v; state.streakOK = 0; save(); refresh(); say(v === 'auto' ? '自动难度，会跟着你一起变厉害！' : `数到${zh(+v)}`); }
 function goHome(){ hush(); qid++; show('home'); }
@@ -1044,3 +1120,4 @@ setInterval(()=>{
 }, 30000);
 
 refresh();
+syncOnLoad();
