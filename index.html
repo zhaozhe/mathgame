@@ -33,6 +33,47 @@
   .card h2 { margin: 8px 0 4px; font-size: 30px; }
   .card p { margin: 0; font-size: 20px; color: #666; }
   .c1 { border-color: #ffb347; } .c2 { border-color: #ff6b6b; } .c3 { border-color: #a78bfa; } .c4 { border-color: #34d399; }
+  .c5 { border-color: #a16207; } .c6 { border-color: #f97316; } .c7 { border-color: #facc15; }
+  .section { margin: 26px 0 14px; font-size: 26px; font-weight: bold; color: #fff; background: rgba(0,0,0,.18); padding: 8px 22px; border-radius: 30px; text-align: center; }
+
+  /* 分解树 */
+  .tree { display: flex; flex-direction: column; align-items: center; margin: 4px 0 10px; }
+  .tree svg { width: 170px; height: 46px; }
+  .tree .row { display: flex; gap: 80px; }
+  .tnum { width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 5px solid #f59e0b; font-size: 44px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+  .tnum.top { border-color: #ef4444; background: #fff1f2; }
+  .tnum.q { color: #ff4d6d; border-style: dashed; }
+
+  /* 山洞 */
+  .cave { min-width: 160px; min-height: 150px; border-radius: 90px 90px 20px 20px; background: radial-gradient(ellipse at 50% 70%, #1c1917 0 45%, #78716c 46% 100%); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; padding: 26px 14px 12px; position: relative; }
+  .cave .qq { font-size: 64px; color: #fde047; font-weight: bold; animation: bob 1.2s infinite; }
+  .cave .item { font-size: 40px; animation: pop .5s; }
+  .item.gone { transform: translateX(120px) scale(.2); opacity: 0; transition: all .6s ease-in; }
+
+  /* 分肉 */
+  .share { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; width: 100%; }
+  .side { flex: 1; min-width: 240px; max-width: 420px; background: #fff7e0; border-radius: 26px; padding: 10px; text-align: center; border: 4px solid #fbbf24; }
+  .side.R { background: #e8f7ff; border-color: #60a5fa; }
+  .side .dino { font-size: 70px; }
+  .plate { min-height: 80px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .plate .item { font-size: 46px; }
+  .cnt { font-size: 48px; font-weight: bold; }
+  .found { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+  .chip { background: #dcfce7; border: 3px solid #4ade80; border-radius: 18px; padding: 6px 14px; font-size: 28px; font-weight: bold; animation: pop .4s; }
+  .chip.empty { background: #f3f4f6; border: 3px dashed #d1d5db; color: #bbb; }
+
+  /* 合体卡片 */
+  .target { font-size: 34px; font-weight: bold; background: #fef08a; border-radius: 40px; padding: 8px 26px; margin-bottom: 14px; }
+  .target b { font-size: 52px; color: #e11d48; }
+  .pcards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .pcard { width: clamp(72px, 18vw, 120px); height: clamp(90px, 21vw, 140px); background: #fff; border: 5px solid #a78bfa; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 6px 0 rgba(0,0,0,.12); transition: transform .15s; }
+  .pcard .num { font-size: clamp(36px, 7vw, 56px); font-weight: bold; }
+  .pcard .dots { font-size: 14px; letter-spacing: 1px; color: #a78bfa; line-height: 1; max-width: 90%; text-align: center; word-break: break-all; }
+  .pcard.sel { background: #fde68a; border-color: #f59e0b; transform: translateY(-8px) scale(1.06); }
+  .pcard.bad { animation: shake .4s; border-color: #ef4444; }
+  .pcard.done { background: #dcfce7; border-color: #4ade80; pointer-events: none; animation: pop .4s; }
+  .pcard.done .num, .pcard.done .dots { display: none; }
+  .pcard.done::after { content: attr(data-pal); font-size: 52px; }
   .levels { margin: 22px 0 6px; display: flex; gap: 14px; align-items: center; font-size: 22px; background: rgba(255,255,255,.8); padding: 10px 18px; border-radius: 30px; }
   .levels .btn { font-size: 22px; padding: 10px 20px; background: #eee; }
   .levels .btn.on { background: #ffd23f; }
@@ -126,6 +167,12 @@
     <div class="card c2" onclick="startGame('sub')"><div class="icon">🦖</div><h2>贪吃小恐龙</h2><p>学减法 ➖</p></div>
     <div class="card c3" onclick="startGame('odd')"><div class="icon">🐉</div><h2>小精灵找朋友</h2><p>单数 双数</p></div>
     <div class="card c4" onclick="startGame('jump')"><div class="icon">🦕</div><h2>跳跳龙过河</h2><p>加减法数轴</p></div>
+  </div>
+  <div class="section">🧩 分解乐园：一个数可以分成几和几？</div>
+  <div class="cards">
+    <div class="card c5" onclick="startGame('cave')"><div class="icon">🕳️</div><h2>山洞捉迷藏</h2><p>藏起来几个？</p></div>
+    <div class="card c6" onclick="startGame('share')"><div class="icon">🍖</div><h2>恐龙分肉肉</h2><p>找出所有分法</p></div>
+    <div class="card c7" onclick="startGame('pair')"><div class="icon">⚡</div><h2>合体小精灵</h2><p>哪两个数是好朋友</p></div>
   </div>
   <div class="levels">
     难度：
@@ -403,23 +450,32 @@ function renderOptions(list, wide){
 }
 
 function startGame(type){ game = type; show('game'); next(); }
+let qid = 0;
 function next(){
-  locked = false; countN = 0; after = null;
-  ({add:qAdd, sub:qSub, odd:qOdd, jump:qJump})[game]();
+  locked = false; countN = 0; after = null; qid++;
+  $('options').innerHTML = '';
+  ({add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair})[game]();
+}
+
+// 答对后：加星星、放彩带，过一会儿进入下一题（或者收服新伙伴）
+function award(n=1, wait=3000){
+  locked = true; sGood(); confetti();
+  const before = unlocked(), my = qid;
+  state.stars += n; save(); refresh();
+  setTimeout(()=>{
+    if (my !== qid || !$('game').classList.contains('active')) return;
+    const now = Math.min(unlocked(), MONSTERS.length);
+    if (now > before) showModal(MONSTERS[now-1]);
+    else next();
+  }, wait);
 }
 
 function answer(btn, val){
   if (locked || btn.disabled) return;
   if (val === ans){
-    locked = true; btn.classList.add('right'); sGood(); confetti();
-    const before = unlocked();
-    state.stars++; save(); refresh();
+    btn.classList.add('right');
     if (after) after();
-    setTimeout(()=>{
-      if (!$('game').classList.contains('active')) return;
-      if (unlocked() > before && before < MONSTERS.length) showModal(MONSTERS[before]);
-      else next();
-    }, 3000);
+    award();
   } else {
     btn.classList.add('wrong'); btn.disabled = true; sBad();
     say(pick(['再数一数哦！','差一点点，再试试！','没关系，再想想！']));
@@ -542,6 +598,122 @@ function hopTo(n){
   const j = $('jumper'); if (!j) return;
   placeJumper(n); j.classList.remove('hop'); void j.offsetWidth; j.classList.add('hop'); sTap();
   const st = $('st'+n); if (st) st.classList.add('visited');
+}
+
+// ===== 分解树（课本上的“5 分成 2 和 3”）=====
+function tree(top, l, r){
+  const line = x => `<line x1="114" y1="2" x2="${x}" y2="44" stroke="#9ca3af" stroke-width="5" stroke-linecap="round"/>`;
+  return `<div class="tree"><div class="tnum top">${top}</div>
+    <svg viewBox="0 0 228 46" style="width:228px">${line(37)}${line(191)}</svg>
+    <div class="row"><div class="tnum">${l}</div><div class="tnum ${r==='?'?'q':''}" id="qmark">${r}</div></div></div>`;
+}
+
+// ===== 游戏5：山洞捉迷藏（分解）=====
+function qCave(){
+  $('gtitle').textContent = '🕳️ 山洞捉迷藏';
+  const N = rand(state.max===5?2:4, state.max), a = rand(1, N-1);
+  ans = N - a;
+  const pal = pick(PALS);
+  $('stage').innerHTML = `
+    ${tree(N, a, '?')}
+    <div class="eq">${items(pal, N)}<div class="cave" id="cave"><span class="qq">?</span></div></div>
+    <div class="hint">👀 看清楚哦，有几个小精灵跑进山洞了？</div>`;
+  renderOptions(numberOptions(ans, 1, state.max));
+  say(`${zhm(N)}个小精灵在玩捉迷藏。看，有的跑进山洞啦！外面还剩${zhm(a)}个，山洞里藏着几个呢？`);
+  const my = qid;
+  setTimeout(()=>{
+    if (my !== qid) return;
+    [...document.querySelectorAll('#stage .group .item')].slice(a).forEach((e,i)=>setTimeout(()=>{
+      e.classList.add('gone'); tone(700 - i*40, .12, 0, 'triangle');
+      setTimeout(()=>{ e.style.display = 'none'; }, 600);
+    }, i*450));
+  }, 2400);
+  after = () => {
+    $('qmark').textContent = ans; $('qmark').classList.remove('q');
+    $('cave').innerHTML = Array(ans).fill(`<span class="item">${pal}</span>`).join('');
+    say(`找到啦！${zh(N)}可以分成${zh(a)}和${zh(ans)}！`);
+  };
+}
+
+// ===== 游戏6：恐龙分肉肉（找出所有分法）=====
+let shareN = 0, sides = [], found = new Set(), sharePal = '';
+function qShare(){
+  $('gtitle').textContent = '🍖 恐龙分肉肉';
+  shareN = rand(state.max===5?3:4, state.max);
+  sides = Array(shareN).fill('L'); found = new Set();
+  sharePal = pick(['🍖','🍗','🥩','🍎','🍓']);
+  $('stage').innerHTML = `
+    <div style="font-size:24px;text-align:center;margin-bottom:8px">把 <b style="color:#e11d48;font-size:36px">${shareN}</b> 个${sharePal}分给两只恐龙，<br>点一下，它就会跑到另一边！</div>
+    <div class="share">
+      <div class="side L"><div class="dino">🦖</div><div class="plate" id="plateL"></div><div class="cnt" id="cntL"></div></div>
+      <div class="side R"><div class="dino">🦕</div><div class="plate" id="plateR"></div><div class="cnt" id="cntR"></div></div>
+    </div>
+    <div style="font-size:24px;margin-top:14px">找出所有分法：<b id="foundN">0</b> / ${shareN-1}</div>
+    <div class="found" id="found"></div>`;
+  renderShare();
+  say(`这里有${zhm(shareN)}个好吃的，要分给霸王龙和长脖子龙，每只都要有哦。点一点，找出所有的分法吧！`);
+}
+function renderShare(){
+  ['L','R'].forEach(s=>{
+    $('plate'+s).innerHTML = sides.map((v,i)=> v===s ? `<span class="item" onclick="flipMeat(${i})">${sharePal}</span>` : '').join('');
+  });
+  const a = sides.filter(v=>v==='L').length;
+  $('cntL').textContent = a; $('cntR').textContent = shareN - a;
+  let h = '';
+  for (let x=1; x<shareN; x++){
+    h += found.has(x) ? `<div class="chip">${shareN} = ${x} + ${shareN-x}</div>` : `<div class="chip empty">${shareN} = ? + ?</div>`;
+  }
+  $('found').innerHTML = h; $('foundN').textContent = found.size;
+}
+function flipMeat(i){
+  if (locked) return;
+  sides[i] = sides[i]==='L' ? 'R' : 'L'; sTap();
+  const a = sides.filter(v=>v==='L').length, b = shareN - a;
+  const isNew = a>0 && b>0 && !found.has(a);
+  if (isNew) found.add(a);
+  renderShare();
+  if (isNew){
+    if (found.size === shareN-1){ say(`太棒了！${zh(shareN)}的所有分法，你都找到啦！`); award(2, 4000); }
+    else { tone(988,.15,0,'triangle'); tone(1318,.2,.1,'triangle'); say(`${zh(shareN)}可以分成${zh(a)}和${zh(b)}！`); }
+  } else if (a===0) say('霸王龙没有吃的啦，它要哭了！');
+  else if (b===0) say('长脖子龙还没有吃的呢！');
+  else say('这个找过啦，换一种分法试试！');
+}
+
+// ===== 游戏7：合体小精灵（凑数）=====
+let pairSel = null, pairLeft = 0;
+function qPair(){
+  $('gtitle').textContent = '⚡ 合体小精灵';
+  const N = rand(state.max===5?3:5, state.max);
+  ans = N; pairSel = null;
+  const k = state.max===5 ? 3 : 4; pairLeft = k;
+  const nums = [];
+  for (let i=0;i<k;i++){ const a = rand(1, N-1); nums.push(a, N-a); }
+  nums.sort(()=>Math.random()-.5);
+  const cols = nums.length===6 ? 3 : 4;
+  $('stage').innerHTML = `
+    <div class="target">⚡ 两张卡合起来是 <b>${N}</b></div>
+    <div class="pcards" style="grid-template-columns:repeat(${cols},1fr)">${nums.map(n=>`<div class="pcard" data-n="${n}" data-pal="${pick(PALS)}" onclick="tapCard(this)"><div class="num">${n}</div><div class="dots">${'●'.repeat(n)}</div></div>`).join('')}</div>
+    <div class="hint">👆 先点一张，再点一张，合起来是 ${N} 就能合体！</div>`;
+  say(`找一找，哪两张卡片合起来是${zh(N)}？找对了，小精灵就会合体！`);
+}
+function tapCard(el){
+  if (locked) return;
+  if (pairSel === el){ el.classList.remove('sel'); pairSel = null; return; }
+  sTap();
+  if (!pairSel){ pairSel = el; el.classList.add('sel'); say(zh(+el.dataset.n), false); return; }
+  const first = pairSel, a = +first.dataset.n, b = +el.dataset.n;
+  pairSel = null; first.classList.remove('sel');
+  if (a + b === ans){
+    el.dataset.pal = first.dataset.pal;
+    first.classList.add('done'); el.classList.add('done');
+    pairLeft--;
+    if (pairLeft === 0){ say(`${zh(a)}和${zh(b)}合起来是${zh(ans)}！全部合体成功啦！`); award(1, 3500); }
+    else { tone(784,.15,0,'triangle'); tone(1046,.2,.1,'triangle'); say(`合体！${zh(a)}和${zh(b)}合起来是${zh(ans)}！`); }
+  } else {
+    [first, el].forEach(c=>{ c.classList.remove('bad'); void c.offsetWidth; c.classList.add('bad'); });
+    sBad(); say(`${zh(a)}和${zh(b)}合起来是${zh(a+b)}，不是${zh(ans)}哦，再找找！`);
+  }
 }
 
 refresh();
