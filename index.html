@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>恐龙小精灵数学乐园</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Comic Sans MS", sans-serif;
+    background: linear-gradient(180deg, #8fd3ff 0%, #c9f0ff 55%, #9be27a 55%, #6cc24a 100%);
+    color: #333; overflow-x: hidden;
+  }
+  .screen { display: none; min-height: 100vh; padding: 16px; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; }
+
+  /* 顶部栏 */
+  .topbar { width: 100%; max-width: 1000px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .pill { background: #fff; border-radius: 40px; padding: 8px 18px; font-size: 26px; font-weight: bold; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
+  .btn { border: none; cursor: pointer; font-family: inherit; font-weight: bold; border-radius: 24px; box-shadow: 0 6px 0 rgba(0,0,0,.2); transition: transform .1s; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .round { width: 64px; height: 64px; font-size: 32px; background: #fff; border-radius: 50%; }
+
+  /* 首页 */
+  h1 { font-size: clamp(30px, 6vw, 56px); color: #fff; text-shadow: 3px 3px 0 #ff7b54, 6px 6px 0 rgba(0,0,0,.15); margin: 16px 0 6px; text-align: center; }
+  .subtitle { font-size: 22px; color: #1d5c8a; margin-bottom: 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px; width: 100%; max-width: 1000px; }
+  .card { background: #fff; border-radius: 30px; padding: 22px; text-align: center; cursor: pointer; box-shadow: 0 10px 0 rgba(0,0,0,.15); transition: transform .15s; border: 6px solid transparent; }
+  .card:hover { transform: scale(1.04) rotate(-1deg); }
+  .card:active { transform: scale(.97); }
+  .card .icon { font-size: 80px; animation: bob 2s ease-in-out infinite; display: inline-block; }
+  .card h2 { margin: 8px 0 4px; font-size: 30px; }
+  .card p { margin: 0; font-size: 20px; color: #666; }
+  .c1 { border-color: #ffb347; } .c2 { border-color: #ff6b6b; } .c3 { border-color: #a78bfa; } .c4 { border-color: #34d399; }
+  .levels { margin: 22px 0 6px; display: flex; gap: 14px; align-items: center; font-size: 22px; background: rgba(255,255,255,.8); padding: 10px 18px; border-radius: 30px; }
+  .levels .btn { font-size: 22px; padding: 10px 20px; background: #eee; }
+  .levels .btn.on { background: #ffd23f; }
+
+  /* 游戏区 */
+  .gtitle { font-size: 30px; font-weight: bold; color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,.25); }
+  .stage { width: 100%; max-width: 1000px; background: rgba(255,255,255,.92); border-radius: 34px; margin-top: 16px; padding: 22px 14px; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 0 rgba(0,0,0,.12); position: relative; }
+  .eq { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; }
+  .group { display: grid; gap: 6px; padding: 12px; border-radius: 24px; background: #fff7e0; border: 4px dashed #ffc86b; }
+  .group.g2 { background: #e8f7ff; border-color: #7cc7ff; }
+  .op { font-size: 64px; font-weight: bold; color: #ff7b54; }
+  .item { font-size: clamp(38px, 7vw, 64px); line-height: 1.15; text-align: center; cursor: pointer; position: relative; transition: transform .2s, opacity .4s, filter .4s; }
+  .item:active { transform: scale(.85); }
+  .item.counted::after { content: attr(data-n); position: absolute; top: -4px; right: -6px; background: #ff4d6d; color: #fff; font-size: 20px; font-weight: bold; width: 30px; height: 30px; border-radius: 50%; line-height: 30px; text-align: center; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+  .item.eaten { opacity: .25; filter: grayscale(1); pointer-events: none; }
+  .item.eaten::before { content: "✖"; position: absolute; inset: 0; color: #e11d48; font-size: .9em; opacity: 1; }
+  .item.pop { animation: pop .5s ease; }
+  .dino { font-size: clamp(70px, 12vw, 120px); transition: transform .3s; display: inline-block; }
+  .dino.chomp { animation: chomp .35s ease 3; }
+  .formula { font-size: clamp(44px, 9vw, 80px); font-weight: bold; margin-top: 16px; letter-spacing: 4px; color: #333; }
+  .formula .q { color: #ff4d6d; display: inline-block; animation: bob 1.2s infinite; }
+  .hint { font-size: 20px; color: #888; margin-top: 6px; }
+
+  .options { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; margin: 24px 0 10px; }
+  .opt { min-width: 130px; height: 130px; font-size: 64px; background: #ffd23f; color: #333; padding: 0 20px; }
+  .opt:nth-child(2) { background: #7ee0ff; } .opt:nth-child(3) { background: #ffa8c5; }
+  .opt.wide { font-size: 34px; min-width: 220px; line-height: 1.2; }
+  .opt.right { background: #4ade80 !important; animation: pop .5s; }
+  .opt.wrong { background: #ccc !important; animation: shake .4s; opacity: .6; }
+
+  /* 配对 */
+  .pairs { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  .pair { display: flex; gap: 4px; padding: 8px 12px; border-radius: 22px; background: #e9ffe9; border: 4px solid #4ade80; animation: pop .4s; }
+  .pair.alone { background: #fff0f0; border-color: #ff6b6b; flex-direction: column; align-items: center; }
+  .pair.alone small { font-size: 18px; color: #e11d48; font-weight: bold; }
+  .helper { font-size: 24px; padding: 12px 22px; background: #c4b5fd; margin-top: 14px; }
+
+  /* 跳跳龙数轴 */
+  .line { display: flex; gap: 4px; margin: 26px 0 8px; position: relative; padding-top: 70px; flex-wrap: nowrap; }
+  .stone { width: clamp(42px, 7.5vw, 72px); height: clamp(42px, 7.5vw, 72px); border-radius: 50%; background: #a8a29e; color: #fff; font-size: clamp(20px, 3.5vw, 32px); font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 5px 0 #78716c; position: relative; }
+  .stone.start { background: #60a5fa; box-shadow: 0 5px 0 #2563eb; }
+  .stone.visited { background: #fbbf24; box-shadow: 0 5px 0 #d97706; }
+  .jumper { position: absolute; top: 0; font-size: clamp(44px, 7vw, 64px); transition: left .45s ease; transform: translateX(-50%); }
+  .jumper.hop { animation: hop .45s ease; }
+
+  /* 收集册 */
+  .collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px; width: 100%; max-width: 1000px; margin-top: 16px; }
+  .mon { background: #fff; border-radius: 24px; padding: 12px; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.12); cursor: pointer; }
+  .mon .e { font-size: 64px; }
+  .mon .n { font-size: 18px; font-weight: bold; }
+  .mon.locked .e { filter: brightness(0); opacity: .25; }
+  .mon.locked .n { color: #aaa; }
+
+  /* 弹窗 */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal.show { display: flex; }
+  .modal .box { background: #fff; border-radius: 36px; padding: 30px 40px; text-align: center; animation: pop .5s; max-width: 90vw; }
+  .modal .big { font-size: 140px; animation: bob 1.5s infinite; display: inline-block; }
+  .modal h2 { font-size: 34px; margin: 6px 0; color: #ff7b54; }
+  .modal .btn { font-size: 30px; padding: 14px 40px; background: #4ade80; margin-top: 14px; }
+
+  .confetti { position: fixed; top: -60px; font-size: 40px; z-index: 40; pointer-events: none; animation: fall linear forwards; }
+
+  @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+  @keyframes pop { 0% { transform: scale(.3) } 60% { transform: scale(1.2) } 100% { transform: scale(1) } }
+  @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-12px) } 75% { transform: translateX(12px) } }
+  @keyframes chomp { 50% { transform: scale(1.25) rotate(-12deg) } }
+  @keyframes hop { 50% { top: -40px } }
+  @keyframes fall { to { transform: translateY(115vh) rotate(540deg); } }
+</style>
+</head>
+<body>
+
+<!-- 首页 -->
+<div id="home" class="screen active">
+  <div class="topbar">
+    <div class="pill">⭐ <span class="starCount">0</span></div>
+    <button class="btn pill" onclick="openCollection()">📖 我的小精灵 <span class="monCount">0</span></button>
+  </div>
+  <h1>🦖 恐龙小精灵数学乐园 ⚡</h1>
+  <div class="subtitle">答对得星星 ⭐，每 3 颗星收服一只新伙伴！</div>
+  <div class="cards">
+    <div class="card c1" onclick="startGame('add')"><div class="icon">🥚</div><h2>恐龙蛋孵化</h2><p>学加法 ➕</p></div>
+    <div class="card c2" onclick="startGame('sub')"><div class="icon">🦖</div><h2>贪吃小恐龙</h2><p>学减法 ➖</p></div>
+    <div class="card c3" onclick="startGame('odd')"><div class="icon">🐉</div><h2>小精灵找朋友</h2><p>单数 双数</p></div>
+    <div class="card c4" onclick="startGame('jump')"><div class="icon">🦕</div><h2>跳跳龙过河</h2><p>加减法数轴</p></div>
+  </div>
+  <div class="levels">
+    难度：
+    <button class="btn lvl" data-max="5" onclick="setLevel(5)">数到 5</button>
+    <button class="btn lvl" data-max="10" onclick="setLevel(10)">数到 10</button>
+  </div>
+</div>
+
+<!-- 游戏页 -->
+<div id="game" class="screen">
+  <div class="topbar">
+    <button class="btn round" onclick="goHome()">🏠</button>
+    <div class="gtitle" id="gtitle"></div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="btn round" onclick="repeatVoice()">🔊</button>
+      <div class="pill">⭐ <span class="starCount">0</span></div>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="options" id="options"></div>
+</div>
+
+<!-- 收集册 -->
+<div id="collect" class="screen">
+  <div class="topbar">
+    <button class="btn round" onclick="goHome()">🏠</button>
+    <div class="gtitle">📖 我的小精灵</div>
+    <div class="pill">⭐ <span class="starCount">0</span></div>
+  </div>
+  <div class="collection" id="collection"></div>
+</div>
+
+<!-- 收服弹窗 -->
+<div class="modal" id="modal">
+  <div class="box">
+    <div style="font-size:28px">🎉 你收服了新伙伴！🎉</div>
+    <div class="big" id="mBig"></div>
+    <h2 id="mName"></h2>
+    <button class="btn" onclick="closeModal()">太棒了！</button>
+  </div>
+</div>
+
+<script>
+// ===== 数据 =====
+const MONSTERS = [
+  ['🦖','小霸王龙'],['🦕','长脖子龙'],['🐉','喷火龙宝宝'],['🐲','小青龙'],['🐭','闪电鼠'],
+  ['🐸','种子蛙'],['🐢','水枪龟'],['🦊','九尾小狐'],['🐊','大嘴鳄'],['🦎','变色蜥蜴'],
+  ['🐧','冰冰企鹅'],['🦉','月光猫头鹰'],['🐙','墨墨章鱼'],['🦋','花粉蝴蝶'],['🐝','嗡嗡蜂'],
+  ['🐳','水箭鲸'],['🦔','滚滚刺猬'],['🐼','功夫熊猫'],['🦄','彩虹独角兽'],['🐯','雷电虎'],
+  ['🦈','鲨鲨队长'],['🦜','彩虹鹦鹉'],['🐨','睡睡考拉'],['🦩','火烈鸟'],['🐲','金龙王']
+];
+const DINOS = ['🦖','🦕','🐉','🐲'];
+const PALS = ['🐭','🐸','🐢','🦊','🐧','🐼','🐯','🦄','🦉','🐙'];
+const STARS_PER_MON = 3;
+
+let state = JSON.parse(localStorage.getItem('dinoMath') || '{"stars":0,"max":5}');
+let game = null, ans = null, locked = false, countN = 0, lastVoice = '', after = null;
+
+function save(){ localStorage.setItem('dinoMath', JSON.stringify(state)); }
+const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
+const pick = arr => arr[rand(0,arr.length-1)];
+const $ = id => document.getElementById(id);
+
+// ===== 声音 =====
+let zhVoice = null;
+function loadVoice(){ const v = speechSynthesis.getVoices(); zhVoice = v.find(x=>x.lang==='zh-CN') || v.find(x=>x.lang.startsWith('zh')) || null; }
+if ('speechSynthesis' in window){ loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+function say(t, remember=true){
+  if (remember) lastVoice = t;
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = 'zh-CN'; u.rate = 0.85; u.pitch = 1.2;
+  if (zhVoice) u.voice = zhVoice;
+  speechSynthesis.speak(u);
+}
+function repeatVoice(){ say(lastVoice); }
+
+let actx = null;
+function tone(f, d, delay=0, type='sine'){
+  try {
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = f;
+    const t = actx.currentTime + delay;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t+d);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+d);
+  } catch(e){}
+}
+const sGood = () => [523,659,784,1046].forEach((f,i)=>tone(f,.25,i*.1,'triangle'));
+const sBad  = () => { tone(220,.3,0,'square'); tone(180,.35,.15,'square'); };
+const sTap  = () => tone(880,.08,0,'triangle');
+
+function confetti(){
+  const em = ['⭐','🎉','🦖','✨','🦕','⚡','🌟'];
+  for (let i=0;i<22;i++){
+    const s = document.createElement('div');
+    s.className = 'confetti'; s.textContent = pick(em);
+    s.style.left = Math.random()*100+'vw';
+    s.style.animationDuration = (1.6+Math.random()*1.4)+'s';
+    s.style.animationDelay = Math.random()*.4+'s';
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 3500);
+  }
+}
+
+// ===== 页面切换 =====
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); refresh(); }
+function refresh(){
+  document.querySelectorAll('.starCount').forEach(e=>e.textContent=state.stars);
+  document.querySelectorAll('.monCount').forEach(e=>e.textContent=Math.min(unlocked(), MONSTERS.length)+'/'+MONSTERS.length);
+  document.querySelectorAll('.lvl').forEach(b=>b.classList.toggle('on', +b.dataset.max===state.max));
+}
+const unlocked = () => Math.floor(state.stars / STARS_PER_MON);
+function setLevel(m){ state.max = m; save(); refresh(); say(m===5 ? '数到五' : '数到十'); }
+function goHome(){ window.speechSynthesis && speechSynthesis.cancel(); show('home'); }
+
+function openCollection(){
+  const n = unlocked();
+  $('collection').innerHTML = MONSTERS.map((m,i)=> i<n
+    ? `<div class="mon" onclick="say('${m[1]}')"><div class="e">${m[0]}</div><div class="n">${m[1]}</div></div>`
+    : `<div class="mon locked"><div class="e">${m[0]}</div><div class="n">？？？</div></div>`).join('');
+  show('collect');
+  say(n ? `你已经收服了${n}只小精灵！` : '快去玩游戏收服小精灵吧！');
+}
+
+// ===== 通用 =====
+function items(emoji, n, cols){
+  cols = cols || Math.min(n, 5);
+  let h = `<div class="group" style="grid-template-columns:repeat(${Math.max(cols,1)},1fr)">`;
+  for (let i=0;i<n;i++) h += `<div class="item" onclick="tapCount(this)">${typeof emoji==='function'?emoji(i):emoji}</div>`;
+  return h + '</div>';
+}
+function tapCount(el){
+  if (el.classList.contains('counted')) return;
+  countN++; el.dataset.n = countN; el.classList.add('counted','pop'); sTap(); say(String(countN), false);
+}
+function numberOptions(correct, min, max){
+  const s = new Set([correct]);
+  let guard = 0;
+  while (s.size < 3 && guard++ < 50){
+    const v = correct + pick([-2,-1,1,2]);
+    if (v>=min && v<=max) s.add(v);
+  }
+  while (s.size < 3) s.add(s.size + max); // 兜底
+  return [...s].sort(()=>Math.random()-.5);
+}
+function renderOptions(list, wide){
+  $('options').innerHTML = '';
+  list.forEach(o=>{
+    const b = document.createElement('button');
+    b.className = 'btn opt' + (wide?' wide':'');
+    b.innerHTML = o.label ?? o;
+    b.onclick = () => answer(b, o.value ?? o);
+    $('options').appendChild(b);
+  });
+}
+
+function startGame(type){ game = type; show('game'); next(); }
+function next(){
+  locked = false; countN = 0; after = null;
+  ({add:qAdd, sub:qSub, odd:qOdd, jump:qJump})[game]();
+}
+
+function answer(btn, val){
+  if (locked || btn.disabled) return;
+  if (val === ans){
+    locked = true; btn.classList.add('right'); sGood(); confetti();
+    const before = unlocked();
+    state.stars++; save(); refresh();
+    if (after) after();
+    setTimeout(()=>{
+      if (!$('game').classList.contains('active')) return;
+      if (unlocked() > before && before < MONSTERS.length) showModal(MONSTERS[before]);
+      else next();
+    }, 3000);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true; sBad();
+    say(pick(['再数一数哦！','差一点点，再试试！','没关系，再想想！']));
+  }
+}
+function showModal(m){ $('mBig').textContent = m[0]; $('mName').textContent = m[1]; $('modal').classList.add('show'); confetti(); say(`太厉害了！你收服了${m[1]}！`); }
+function closeModal(){ $('modal').classList.remove('show'); next(); }
+
+// ===== 游戏1：恐龙蛋加法 =====
+function qAdd(){
+  $('gtitle').textContent = '🥚 恐龙蛋孵化';
+  const max = state.max;
+  const a = rand(1, max-1), b = rand(1, max-a);
+  ans = a + b;
+  $('stage').innerHTML = `
+    <div class="eq">${items('🥚',a)}<div class="op">+</div>${items('🥚',b).replace('class="group"','class="group g2"')}</div>
+    <div class="formula">${a} + ${b} = <span class="q" id="qmark">?</span></div>
+    <div class="hint">👆 点一点恐龙蛋，一起数一数</div>`;
+  renderOptions(numberOptions(ans, 1, max));
+  after = () => {
+    $('qmark').textContent = ans;
+    document.querySelectorAll('#stage .item').forEach((e,i)=>setTimeout(()=>{ e.textContent = pick(DINOS); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }, i*120));
+    say(`对啦！${a}加${b}等于${ans}！小恐龙都孵出来啦！`);
+  };
+  say(`${a}个恐龙蛋，再加上${b}个恐龙蛋，一共有几个蛋？`);
+}
+
+// ===== 游戏2：贪吃小恐龙减法 =====
+function qSub(){
+  $('gtitle').textContent = '🦖 贪吃小恐龙';
+  const max = state.max;
+  const a = rand(2, max), b = rand(1, a-1);
+  ans = a - b;
+  const fruit = pick(['🍎','🍓','🍌','🍉','🍇','🥕']);
+  $('stage').innerHTML = `
+    <div class="eq"><span class="dino" id="dino">🦖</span>${items(fruit,a)}</div>
+    <div class="formula">${a} − ${b} = <span class="q" id="qmark">?</span></div>
+    <div class="hint">👆 数一数还剩下几个（打叉的被吃掉啦）</div>`;
+  renderOptions(numberOptions(ans, 0, max));
+  say(`小恐龙有${a}个水果，它吃掉了${b}个，还剩几个？`);
+  setTimeout(()=>{
+    const d = $('dino'); if (!d) return;
+    d.classList.add('chomp');
+    const its = [...document.querySelectorAll('#stage .item')];
+    its.slice(a-b).forEach((e,i)=>setTimeout(()=>{ e.classList.add('eaten'); tone(300,.1,0,'square'); }, 300 + i*350));
+  }, 2600);
+  after = () => { $('qmark').textContent = ans; say(`对啦！${a}减${b}等于${ans}！`); };
+}
+
+// ===== 游戏3：单数双数 =====
+let oddN = 0, oddEmoji = '';
+function qOdd(){
+  $('gtitle').textContent = '🐉 小精灵找朋友';
+  const max = state.max === 5 ? 6 : 12;
+  oddN = rand(1, max);
+  oddEmoji = pick(PALS);
+  ans = oddN % 2 === 0 ? 'even' : 'odd';
+  $('stage').innerHTML = `
+    <div id="oddArea">${items(oddEmoji, oddN)}</div>
+    <div class="formula" style="font-size:44px" id="oddText">有几个小精灵？</div>
+    <button class="btn helper" onclick="makePairs()">🤝 让它们两个两个手拉手</button>`;
+  renderOptions([
+    {label:'👫<br>双数（偶数）', value:'even'},
+    {label:'🧍<br>单数（奇数）', value:'odd'}
+  ], true);
+  say('小精灵们要两个两个找朋友。数一数，是单数还是双数？');
+  after = () => {
+    makePairs(true);
+    say(ans==='even' ? `对啦！${oddN}是双数，每个小精灵都有好朋友！` : `对啦！${oddN}是单数，有一个小精灵落单了！`);
+  };
+}
+function makePairs(silent){
+  let h = '<div class="pairs">';
+  for (let i=0;i+1<oddN;i+=2) h += `<div class="pair"><span class="item">${oddEmoji}</span><span class="item">${oddEmoji}</span></div>`;
+  if (oddN % 2) h += `<div class="pair alone"><span class="item">${oddEmoji}</span><small>没有朋友😢</small></div>`;
+  $('oddArea').innerHTML = h + '</div>';
+  $('oddText').textContent = `一共 ${oddN} 个`;
+  if (!silent) say(oddN%2 ? '看！有一个小精灵落单了！' : '看！每个小精灵都有好朋友！');
+}
+
+// ===== 游戏4：跳跳龙过河（数轴） =====
+function qJump(){
+  $('gtitle').textContent = '🦕 跳跳龙过河';
+  const max = state.max;
+  const plus = Math.random() < .5;
+  let a, b;
+  if (plus){ a = rand(0, max-1); b = rand(1, Math.min(4, max-a)); ans = a + b; }
+  else     { a = rand(1, max);   b = rand(1, Math.min(4, a));     ans = a - b; }
+  let stones = '';
+  for (let i=0;i<=max;i++) stones += `<div class="stone ${i===a?'start':''}" id="st${i}">${i}</div>`;
+  $('stage').innerHTML = `
+    <div style="font-size:24px;text-align:center">小恐龙站在 <b style="color:#2563eb">${a}</b> 号石头上，要往${plus?'前 ➡️':'后 ⬅️'}跳 <b style="color:#e11d48">${b}</b> 步</div>
+    <div class="line" id="line">${stones}<span class="jumper" id="jumper">🦕</span></div>
+    <div class="formula">${a} ${plus?'+':'−'} ${b} = <span class="q" id="qmark">?</span></div>
+    <button class="btn helper" id="jumpBtn">🐾 跳一跳看看</button>`;
+  requestAnimationFrame(()=>placeJumper(a));
+  let pos = a, steps = 0;
+  $('jumpBtn').onclick = () => {
+    if (steps >= b) return;
+    steps++; pos += plus ? 1 : -1;
+    hopTo(pos); say(String(steps), false);
+  };
+  window.onresize = () => placeJumper(pos);
+  renderOptions(numberOptions(ans, 0, max));
+  say(`小恐龙在${a}号石头上，要往${plus?'前':'后'}跳${b}步，它会跳到几号石头？`);
+  after = () => {
+    $('qmark').textContent = ans;
+    let k = 0; const dir = plus?1:-1;
+    pos = a + dir*steps;
+    const t = setInterval(()=>{ if (pos === ans){ clearInterval(t); return; } pos += dir; hopTo(pos); }, 450);
+    say(`对啦！${a}${plus?'加':'减'}${b}等于${ans}！`);
+  };
+}
+function placeJumper(n){
+  const st = $('st'+n), j = $('jumper'), line = $('line');
+  if (!st || !j) return;
+  j.style.left = (st.offsetLeft + st.offsetWidth/2) + 'px';
+}
+function hopTo(n){
+  const j = $('jumper'); if (!j) return;
+  placeJumper(n); j.classList.remove('hop'); void j.offsetWidth; j.classList.add('hop'); sTap();
+  const st = $('st'+n); if (st) st.classList.add('visited');
+}
+
+refresh();
+</script>
+</body>
+</html>
