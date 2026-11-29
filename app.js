@@ -1,5 +1,5 @@
 // =====================================================
-// 恐龙小精灵学习乐园 —— 主程序
+// 恐龙宝可梦学习乐园 —— 主程序
 // =====================================================
 const $ = id => document.getElementById(id);
 const rand = (a,b) => Math.floor(Math.random()*(b-a+1))+a;
@@ -13,32 +13,38 @@ const CH = Object.fromEntries(ALLZI.map(c=>[c[0], c]));
 const PALS = ['🐭','🐸','🐢','🦊','🐧','🐼','🐯','🦄','🦉','🐙'];
 const DINOS = ['🦖','🦕','🐉','🐲'];
 const DAILY_GOAL = 10;
-const GNAMES = { add:'恐龙蛋孵化（加法）', sub:'贪吃小恐龙（减法）', odd:'小精灵找朋友（单双数）', jump:'跳跳龙过河（数轴）', cave:'山洞捉迷藏（分解）', share:'恐龙分肉肉（分解）', pair:'合体小精灵（凑数）', ten:'凑十魔法', hear:'听音找字', pic:'看图找字', mem:'字宝宝翻翻乐', poem:'古诗填字' };
-const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', share:'math', pair:'math', ten:'math', hear:'chinese', pic:'chinese', mem:'chinese', poem:'poems' };
+const GNAMES = { add:'恐龙蛋孵化（加法）', sub:'贪吃小恐龙（减法）', odd:'宝可梦找朋友（单双数）', jump:'跳跳龙过河（数轴）', cave:'山洞捉迷藏（分解）', share:'恐龙分肉肉（分解）', pair:'宝可梦合体（凑数）', ten:'凑十魔法', hear:'听音找字', pic:'看图找字', mem:'字宝宝翻翻乐', poem:'古诗填字', battle:'宝可梦对战（综合）' };
+const PARENT = { add:'math', sub:'math', odd:'math', jump:'math', cave:'math', share:'math', pair:'math', ten:'math', hear:'chinese', pic:'chinese', mem:'chinese', poem:'poems', battle:'home' };
 
 // ---------- 存档 ----------
-const DEF = { v:2, stars:0, egg:0, hatched:0, mons:{}, medals:0, level:'auto', autoMax:5, streakOK:0, music:true, voice:null,
-  poems:{}, zi:{}, ziLevel:0, ziFocus:0, days:{}, stat:{}, daily:{date:'', n:0, done:false}, streak:0, lastDone:'', restMin:20 };
+const DEF = { v:3, stars:0, egg:0, hatched:0, mons:{}, medals:0, level:'auto', autoMax:5, streakOK:0, music:true, voice:null,
+  poems:{}, zi:{}, ziLevel:0, ziFocus:0, days:{}, stat:{}, daily:{date:'', n:0, done:false}, streak:0, lastDone:'', restMin:20, fix1:true };
 const RAW = JSON.parse(localStorage.getItem('dinoMath') || '{}');
 let state = Object.assign(JSON.parse(JSON.stringify(DEF)), RAW);
 if (Object.keys(RAW).length && !RAW.v) migrate();
-// 修复：早先升级时没有转换旧小精灵的存档
-if (!state.fix1){
+// 修复：早先升级时没有转换旧宝可梦的存档
+if (RAW.v && !RAW.fix1){
   if (state.hatched === 0 && !Object.keys(state.mons).length && state.stars >= 3){
-    const n = Math.min(Math.floor(state.stars/3), MONSTERS.length);
+    const n = Math.min(Math.floor(state.stars/3), POKE.length);
     for (let i=0;i<n;i++) state.mons[i] = { s:0 };
     state.hatched = n; state.egg = state.stars % 3;
   }
   state.fix1 = true;
 }
-function migrate(){ // 从旧版本升级：保留星星、小精灵、学过的古诗
-  const n = Math.min(Math.floor((state.stars||0)/3), MONSTERS.length);
+// v3：宝可梦换成宝可梦（保留数量和进化程度）
+if (RAW.v && RAW.v < 3){
+  const old = Object.values(state.mons); state.mons = {};
+  old.slice(0, POKE.length).forEach((m,i)=>{ state.mons[i] = { s: Math.min(m.s, POKE[i].st.length-1), sh: m.sh }; });
+  state.v = 3; save();
+}
+function migrate(){ // 从旧版本升级：保留星星、宝可梦、学过的古诗
+  const n = Math.min(Math.floor((state.stars||0)/3), POKE.length);
   state.mons = {}; for (let i=0;i<n;i++) state.mons[i] = { s:0 };
   state.hatched = n; state.egg = (state.stars||0) % 3;
   if (state.max){ state.level = 'auto'; state.autoMax = state.max; delete state.max; }
   const oldT = ['咏鹅','一去二三里','静夜思','春晓','悯农（其二）','画','登鹳雀楼','江南','池上','咏柳'];
   const p = {}; Object.keys(state.poems||{}).forEach(k=>{ if (oldT[k]) p[oldT[k]] = true; });
-  state.poems = p; state.v = 2;
+  state.poems = p; state.v = 3; state.fix1 = true;
   ['zi','days','stat','daily'].forEach(k=>{ if (!state[k] || typeof state[k] !== 'object') state[k] = JSON.parse(JSON.stringify(DEF[k])); });
   save();
 }
@@ -178,7 +184,7 @@ function refresh(){
   const cost = eggCost();
   document.querySelectorAll('.starCount').forEach(e=>e.textContent = state.stars);
   document.querySelectorAll('.eggCount').forEach(e=>e.textContent = Math.min(state.egg, cost) + '/' + cost);
-  document.querySelectorAll('.monCount').forEach(e=>e.textContent = Object.keys(state.mons).length + '/' + MONSTERS.length);
+  document.querySelectorAll('.monCount').forEach(e=>e.textContent = Object.keys(state.mons).length + '/' + POKE.length);
   document.querySelectorAll('.lvl').forEach(b=>b.classList.toggle('on', b.dataset.lv === String(state.level)));
   document.querySelectorAll('.musicBtn').forEach(b=>b.classList.toggle('off', state.music === false));
   const ai = $('autoInfo'); if (ai) ai.textContent = state.level === 'auto' ? `现在：数到 ${state.autoMax}` : '';
@@ -200,16 +206,21 @@ function openMenu(id){
 function goBack(){ openMenu(PARENT[game] || 'home'); }
 
 // =====================================================
-// 奖励：星星 → 神秘蛋 → 小精灵（新伙伴 / 进化 / 闪光）
+// 奖励：星星 → 精灵球 → 宝可梦（收服新伙伴 / 进化 / 闪光）
 // =====================================================
-const STAGE = ['', '超级', '究极'];
-const monName = (i, s) => STAGE[s] + MONSTERS[i][1];
-function monHTML(i){ const st = state.mons[i]; return `<span class="mon-e s${st.s} ${st.sh?'shiny':''}">${MONSTERS[i][0]}</span>`; }
+const monName = (i, s) => POKE[i].st[s][1];
+const maxStage = i => POKE[i].st.length - 1;
+function monHTML(i, sOver){
+  const st = state.mons[i] || { s:0 }, s = sOver ?? st.s, n = POKE[i].st.length;
+  const cls = POKE[i].L ? 'legend' : (s === 0 || n === 1 ? 's0' : (s === n-1 ? 's2' : 's1'));
+  return `<span class="mon-e ${cls} ${st.sh && sOver === undefined ? 'shiny' : ''}">${POKE[i].st[s][0]}</span>`;
+}
+const ballHTML = (cls='') => `<span class="pb ${cls}"></span>`;
 function hatch(){
   state.hatched++;
   const owned = Object.keys(state.mons).map(Number);
-  const unowned = MONSTERS.map((_,i)=>i).filter(i=>!state.mons[i]);
-  const evolvable = owned.filter(i=>state.mons[i].s < 2);
+  const unowned = POKE.map((_,i)=>i).filter(i=>!state.mons[i]);
+  const evolvable = owned.filter(i=>state.mons[i].s < maxStage(i));
   if (unowned.length && (!evolvable.length || Math.random() < 0.6)){
     const i = pick(unowned.slice(0, 3)); state.mons[i] = { s:0 }; return { i, type:'new' };
   }
@@ -218,39 +229,64 @@ function hatch(){
   if (shinyable.length){ const i = pick(shinyable); state.mons[i].sh = 1; return { i, type:'shiny' }; }
   state.medals++; return { i: pick(owned), type:'medal' };
 }
-function showHatch(r, dailyDone){
-  $('mTop').textContent = dailyDone ? '🎁 今日任务完成！送你一个神秘蛋！' : '🥚 神秘蛋要孵化啦……';
-  $('mBig').innerHTML = '<span class="eggShake">🥚</span>'; $('mName').textContent = ''; $('mBtn').style.visibility = 'hidden';
-  $('modal').classList.add('show');
-  say(dailyDone ? '今日任务完成啦！送你一个神秘蛋！' : '神秘蛋在动啦！', false);
-  [0,300,600,900].forEach(t=>setTimeout(()=>tone(300+t/3, .08, 0, 'square'), t));
-  setTimeout(()=>{
-    const s = state.mons[r.i].s;
-    const text = { new:`孵出了新伙伴：${monName(r.i, s)}！`, evolve:`${monName(r.i, s-1)} 进化成了 ${monName(r.i, s)}！`,
-                   shiny:`${monName(r.i, s)} 变成闪光的啦！`, medal:`所有伙伴都满级啦！获得金牌 🏅 ×${state.medals}` }[r.type];
-    $('mBig').innerHTML = monHTML(r.i); $('mName').textContent = text; $('mBtn').style.visibility = 'visible';
-    confetti(); sGood(); say('哇！' + text, false);
-  }, 1600);
+// 收服 / 进化 动画
+function showHatch(r, opt={}){
+  const i = r.i, s = state.mons[i].s, name = monName(i, s);
+  const T = (ms, f) => setTimeout(f, ms);
+  $('mName').textContent = ''; $('mBtn').style.visibility = 'hidden'; $('modal').classList.add('show');
+  const done = (text) => { $('mBig').innerHTML = monHTML(i); $('mName').textContent = text; $('mBtn').style.visibility = 'visible'; confetti(); sGood(); say(text, false); };
+  const ballCls = opt.daily ? 'master' : '';
+  if (r.type === 'new'){
+    if (opt.battle){
+      $('mTop').textContent = '去吧，精灵球！'; $('mBig').innerHTML = ballHTML('shakeBall ' + ballCls);
+      say('去吧，精灵球！', false); [300,800,1300].forEach(t=>T(t, ()=>tone(260, .1, 0, 'square')));
+      T(1900, ()=>done(`抓到啦！${name}加入了你的队伍！`));
+    } else {
+      $('mTop').textContent = opt.daily ? '🎁 今日任务完成！奖励一个大师球！' : '🌿 草丛里有动静……';
+      $('mBig').innerHTML = monHTML(i);
+      say(`${opt.daily ? '今日任务完成！' : ''}野生的${name}出现了！`, false);
+      T(1600, ()=>{ $('mTop').textContent = '去吧，精灵球！'; $('mBig').innerHTML = ballHTML('shakeBall ' + ballCls); [200,700,1200].forEach(t=>T(t, ()=>tone(260, .1, 0, 'square'))); });
+      T(3400, ()=>done(`抓到啦！${name}加入了你的队伍！`));
+    }
+  } else if (r.type === 'evolve'){
+    const old = monName(i, s-1);
+    $('mTop').textContent = opt.daily ? '🎁 今日任务完成！' : '咦？';
+    $('mBig').innerHTML = `<span class="evo">${monHTML(i, s-1)}</span>`;
+    say(`咦？${old}的样子……`, false);
+    [0,400,800,1200,1600].forEach(t=>T(t, ()=>tone(400 + t/2, .15, 0, 'triangle')));
+    T(2200, ()=>{ $('mTop').textContent = '✨ 进化啦！'; done(`恭喜！${old}进化成了${name}！`); });
+  } else if (r.type === 'shiny'){
+    $('mTop').textContent = '✨ 闪闪发光……'; $('mBig').innerHTML = `<span class="evo">${monHTML(i)}</span>`;
+    T(1600, ()=>done(`${name}变成了闪光宝可梦！`));
+  } else {
+    $('mTop').textContent = '🏆'; done(`所有宝可梦都满级啦！获得金牌 🏅 ×${state.medals}`);
+  }
 }
 function closeModal(){ $('modal').classList.remove('show'); next(); }
 
+// 每答对一题：计入今日任务（完成时奖励一个大师球）
+let dailyJust = false;
+function countCorrect(){
+  dayRec().c++; (state.stat[game] = state.stat[game] || { c:0, w:0 }).c++;
+  const d = daily(); d.n++;
+  if (!d.done && d.n >= DAILY_GOAL){
+    d.done = true; dailyJust = true;
+    state.streak = state.lastDone === dayKey(-1) ? state.streak + 1 : 1;
+    state.lastDone = dayKey();
+    state.egg += eggCost();
+    toast('🎁 今日任务完成！');
+  }
+}
+let battleCatch = null;
 function award(n=1, wait=3000){
   locked = true; sGood(); confetti();
   const my = qid;
   state.stars += n; state.egg += n;
-  dayRec().c++; (state.stat[game] = state.stat[game] || { c:0, w:0 }).c++;
-  let dailyDone = false;
-  const d = daily(); d.n++;
-  if (!d.done && d.n >= DAILY_GOAL){
-    d.done = true; dailyDone = true;
-    state.streak = state.lastDone === dayKey(-1) ? state.streak + 1 : 1;
-    state.lastDone = dayKey();
-    state.egg += eggCost();
-  }
-  save(); refresh();
+  countCorrect(); save(); refresh();
   setTimeout(()=>{
     if (my !== qid || !$('game').classList.contains('active')) return;
-    if (state.egg >= eggCost()){ state.egg -= eggCost(); const r = hatch(); save(); refresh(); showHatch(r, dailyDone); }
+    if (battleCatch !== null){ const i = battleCatch; battleCatch = null; save(); refresh(); showHatch({ i, type:'new' }, { battle:true }); return; }
+    if (state.egg >= eggCost()){ state.egg -= eggCost(); const r = hatch(); const daily = dailyJust; dailyJust = false; save(); refresh(); showHatch(r, { daily }); }
     else next();
   }, wait);
 }
@@ -264,21 +300,23 @@ function next(){
   locked = false; countN = 0; after = null; qid++; firstTry = true; wrongsQ = 0;
   $('options').innerHTML = '';
   ({ add:qAdd, sub:qSub, odd:qOdd, jump:qJump, cave:qCave, share:qShare, pair:qPair, ten:qTen,
-     hear:qHear, pic:qPic, mem:qMem, poem:qPoem })[game]();
+     hear:qHear, pic:qPic, mem:qMem, poem:qPoem, battle:qBattle })[game]();
 }
+const isZiQ = () => game === 'hear' || game === 'pic' || (game === 'battle' && bType === 'zi');
 function answer(btn, val){
   if (locked || btn.disabled) return;
   if (val === ans){
     locked = true; btn.classList.add('right');
-    if (PARENT[game] === 'math') adapt();
-    if (game === 'hear' || game === 'pic') ziResult(ans, firstTry);
+    if (PARENT[game] === 'math' || (game === 'battle' && bType !== 'zi')) adapt();
+    if (isZiQ()) ziResult(ans, firstTry);
     const r = after ? after() : null;
     if (r === 'continue'){ sDing(); return; }
     award();
   } else {
     btn.classList.add('wrong'); btn.disabled = true; sBad(); markWrong();
-    if (firstTry && (game === 'hear' || game === 'pic')) ziWrong(ans);
+    if (firstTry && isZiQ()) ziWrong(ans);
     firstTry = false; wrongsQ++;
+    if (game === 'battle'){ battleHit(); return; }
     say(PARENT[game] === 'math' ? pick(['再数一数哦！','差一点点，再试试！','没关系，再想想！']) : pick(['不是这个哦，再试试！','差一点点，再看看！']), false);
   }
 }
@@ -364,17 +402,17 @@ function qSub(){
 
 let oddN = 0, oddEmoji = '';
 function qOdd(){
-  $('gtitle').textContent = '🐉 小精灵找朋友';
+  $('gtitle').textContent = '🐉 宝可梦找朋友';
   const max = M() <= 5 ? 6 : (M() <= 10 ? 12 : 20);
   oddN = rand(1, max); oddEmoji = pick(PALS);
   ans = oddN % 2 === 0 ? 'even' : 'odd';
   $('stage').innerHTML = `
     <div id="oddArea">${items(oddEmoji, oddN)}</div>
-    <div class="formula" style="font-size:44px" id="oddText">有几个小精灵？</div>
+    <div class="formula" style="font-size:44px" id="oddText">有几个宝可梦？</div>
     <button class="btn helper" onclick="makePairs()">🤝 让它们两个两个手拉手</button>`;
   renderOptions([{ label:'👫<br>双数（偶数）', value:'even' }, { label:'🧍<br>单数（奇数）', value:'odd' }], true);
-  say('小精灵们要两个两个找朋友。数一数，是单数还是双数？');
-  after = () => { makePairs(true); say(ans==='even' ? `答对啦！${zh(oddN)}是双数，每个小精灵都有好朋友！` : `答对啦！${zh(oddN)}是单数，有一个小精灵落单了。`); };
+  say('宝可梦们要两个两个找朋友。数一数，是单数还是双数？');
+  after = () => { makePairs(true); say(ans==='even' ? `答对啦！${zh(oddN)}是双数，每个宝可梦都有好朋友！` : `答对啦！${zh(oddN)}是单数，有一个宝可梦落单了。`); };
 }
 function makePairs(silent){
   let h = '<div class="pairs">';
@@ -382,7 +420,7 @@ function makePairs(silent){
   if (oddN % 2) h += `<div class="pair alone"><span class="item">${oddEmoji}</span><small>没有朋友😢</small></div>`;
   $('oddArea').innerHTML = h + '</div>';
   $('oddText').textContent = `一共 ${oddN} 个`;
-  if (!silent) say(oddN%2 ? '看！有一个小精灵落单了！' : '看！每个小精灵都有好朋友！');
+  if (!silent) say(oddN%2 ? '看！有一个宝可梦落单了！' : '看！每个宝可梦都有好朋友！');
 }
 
 function qJump(){
@@ -433,9 +471,9 @@ function qCave(){
   $('stage').innerHTML = `
     ${tree(N, a, '?')}
     <div class="eq">${items(pal, N)}<div class="cave" id="cave"><span class="qq">?</span></div></div>
-    <div class="hint">👀 看清楚哦，有几个小精灵跑进山洞了？</div>`;
+    <div class="hint">👀 看清楚哦，有几个宝可梦跑进山洞了？</div>`;
   renderOptions(numberOptions(ans, 1, top));
-  say(`${zhm(N)}个小精灵在玩捉迷藏。看，有的跑进山洞啦！外面还剩${zhm(a)}个，山洞里藏着几个呢？`);
+  say(`${zhm(N)}个宝可梦在玩捉迷藏。看，有的跑进山洞啦！外面还剩${zhm(a)}个，山洞里藏着几个呢？`);
   const my = qid;
   setTimeout(()=>{
     if (my !== qid) return;
@@ -493,7 +531,7 @@ function flipMeat(i){
 
 let pairSel = null, pairLeft = 0;
 function qPair(){
-  $('gtitle').textContent = '⚡ 合体小精灵';
+  $('gtitle').textContent = '⚡ 合体宝可梦';
   const N = rand(Math.min(5, M()), M());
   ans = N; pairSel = null;
   const k = M() <= 5 ? 3 : 4; pairLeft = k;
@@ -504,7 +542,7 @@ function qPair(){
     <div class="target">⚡ 两张卡合起来是 <b>${N}</b></div>
     <div class="pcards" style="grid-template-columns:repeat(${cols},1fr)">${shuffle(nums).map(n=>`<div class="pcard" data-n="${n}" data-pal="${pick(PALS)}" onclick="tapCard(this)"><div class="num">${n}</div><div class="dots">${'●'.repeat(Math.min(n,10))}${n>10?'<br>'+'●'.repeat(n-10):''}</div></div>`).join('')}</div>
     <div class="hint">👆 先点一张，再点一张，合起来是 ${N} 就能合体！</div>`;
-  say(`找一找，哪两张卡片合起来是${zh(N)}？找对了，小精灵就会合体！`);
+  say(`找一找，哪两张卡片合起来是${zh(N)}？找对了，宝可梦就会合体！`);
 }
 function tapCard(el){
   if (locked) return;
@@ -592,8 +630,10 @@ function checkZiLevel(){
   if (state.ziLevel >= LEVELS.length-1) return;
   const ok = LEVELS[state.ziLevel].chars.filter(c=>box(c[0]) >= 2).length;
   if (ok >= 16){
+    const b = BADGES[state.ziLevel];
     state.ziLevel++; state.ziFocus = state.ziLevel;
-    toast(`🏰 解锁第 ${state.ziLevel+1} 关：${LEVELS[state.ziLevel].name}！`);
+    toast(`🏅 获得${b[0]}！解锁第 ${state.ziLevel+1} 关`);
+    setTimeout(()=>say(`太厉害了！你获得了${b[0]}！`, false), 2800);
   }
 }
 const unlockedZi = () => LEVELS.slice(0, state.ziLevel+1).flatMap(l=>l.chars);
@@ -690,9 +730,9 @@ function renderLevels(){
     const lockedL = i > state.ziLevel;
     const ok = l.chars.filter(c=>box(c[0]) >= 2).length;
     return `<div class="card lvl-card c${(i%8)+1} ${lockedL?'locked':''} ${i===state.ziFocus?'focus':''}" onclick="${lockedL ? "say('这一关还没解锁，先把前面的字学会吧！')" : `chooseLevel(${i})`}">
-      ${lockedL ? '<span class="badge">🔒</span>' : (ok >= 16 ? '<span class="badge">🏅</span>' : '')}
+      ${lockedL ? '<span class="badge">🔒</span>' : (i < state.ziLevel || ok >= 16 ? `<span class="badge">${badgeHTML(i)}</span>` : '')}
       <h2>第 ${i+1} 关 · ${l.name}</h2>
-      <p>学会 ${ok} / ${l.chars.length}</p>
+      <p>学会 ${ok} / ${l.chars.length} · 过关奖励：${BADGES[i][0]}</p>
       <div class="zis">${l.chars.map(c=>`<span class="zi b${state.zi[c[0]] ? Math.max(1, box(c[0])) : 0}">${c[0]}</span>`).join('')}</div>
     </div>`;
   }).join('');
@@ -766,22 +806,131 @@ function qPoem(){
 }
 
 // =====================================================
-// 小精灵图鉴
+// 宝可梦对战：答对就攻击，打败野生宝可梦就能收服它
+// =====================================================
+let foe = -1, foeHP = 0, foeMax = 5, myHP = 3, bType = '', partner = null;
+function bestPartner(){
+  const owned = Object.keys(state.mons).map(Number);
+  if (!owned.length) return { i:0, s:1, mine:false };
+  owned.sort((a,b)=> state.mons[b].s - state.mons[a].s || a - b);
+  return { i: owned[0], s: state.mons[owned[0]].s, mine:true };
+}
+function qBattle(){
+  if (foe < 0 || foeHP <= 0) startBattle();
+  else renderArena();
+  battleQuestion(foeHP === foeMax ? `野生的${monName(foe,0)}出现了！答对题目，${monName(partner.i, partner.s)}就会发动攻击！` : '');
+}
+function startBattle(){
+  const unowned = POKE.map((_,i)=>i).filter(i=>!state.mons[i]);
+  const normal = unowned.filter(i=>!POKE[i].L);
+  const legendOK = Object.keys(state.mons).length >= 20;   // 收服 20 只以后才会遇到传说宝可梦
+  const pool = normal.length ? (legendOK && Math.random() < .25 && unowned.some(i=>POKE[i].L) ? unowned.filter(i=>POKE[i].L) : normal.slice(0, 6)) : (unowned.length ? unowned : POKE.map((_,i)=>i));
+  foe = pick(pool);
+  foeMax = POKE[foe].L ? 7 : 4 + Math.min(2, Math.floor(Object.keys(state.mons).length / 10));
+  foeHP = foeMax; myHP = 3; partner = bestPartner();
+  renderArena();
+}
+function renderArena(){
+  partner = partner || bestPartner();
+  const f = POKE[foe], pName = monName(partner.i, partner.s);
+  $('gtitle').textContent = '⚔️ 宝可梦对战';
+  $('stage').innerHTML = `
+    <div class="arena">
+      <div class="side-foe">
+        <div class="hpbox"><b>${f.L ? '传说的' : '野生的'} ${monName(foe,0)}</b> <span class="type" style="background:${TYPES[f.t][0]}">${f.t}</span>
+          <div class="hp"><i id="foeHp" style="width:${foeHP/foeMax*100}%"></i></div></div>
+        <div class="pk" id="foeE">${f.st[0][0]}</div>
+      </div>
+      <div class="side-me">
+        <div class="pk" id="meE"><span class="flip">${POKE[partner.i].st[partner.s][0]}</span></div>
+        <div class="hpbox"><b>${partner.mine ? '我的' : '借来的'} ${pName}</b> <span class="type" style="background:${TYPES[POKE[partner.i].t][0]}">${POKE[partner.i].t}</span>
+          <div class="hearts" id="hearts">${'❤️'.repeat(myHP)}${'🤍'.repeat(3-myHP)}</div></div>
+      </div>
+    </div>
+    <div id="bq" style="width:100%;display:flex;flex-direction:column;align-items:center"></div>`;
+}
+const dots = n => `<span class="bdot">${'●'.repeat(n)}</span>`;
+function battleQuestion(prefix=''){
+  locked = false; firstTry = true; wrongsQ = 0;
+  const box = $('bq');
+  bType = pick(['add','sub','odd','zi','zi']);
+  let q = '';
+  const max = M();
+  if (bType === 'add'){
+    const a = rand(1, max-1), b = rand(1, max-a); ans = a + b;
+    box.innerHTML = `<div class="formula">${a} + ${b} = <span class="q">?</span></div>${max<=10 ? `<div class="hint">${dots(a)} + ${dots(b)}</div>` : ''}`;
+    renderOptions(numberOptions(ans, 1, max)); q = `${zh(a)}加${zh(b)}，等于几？`;
+  } else if (bType === 'sub'){
+    const a = rand(2, max), b = rand(1, a-1); ans = a - b;
+    box.innerHTML = `<div class="formula">${a} − ${b} = <span class="q">?</span></div>${max<=10 ? `<div class="hint">${dots(a)}，拿走 ${b} 个</div>` : ''}`;
+    renderOptions(numberOptions(ans, 0, max)); q = `${zh(a)}减${zh(b)}，等于几？`;
+  } else if (bType === 'odd'){
+    const n = rand(1, max <= 10 ? 12 : 20); ans = n % 2 ? 'odd' : 'even';
+    box.innerHTML = `<div style="font-size:24px;margin:6px">${n} 个精灵球：</div><div>${'<span class="pb" style="font-size:34px;margin:2px"></span>'.repeat(n)}</div>`;
+    renderOptions([{ label:'👫 双数', value:'even' }, { label:'🧍 单数', value:'odd' }], true); q = `${zhm(n)}个精灵球，是单数还是双数？`;
+  } else {
+    const c = pickZi(); ans = c[0];
+    const isNew = !state.zi[c[0]];
+    box.innerHTML = isNew ? `<div class="newTag">🆕 新字宝宝</div><div class="tzg bigzi" style="width:120px;height:120px;font-size:90px !important">${c[0]}</div>`
+                          : `<div class="bigEmoji small" onclick="repeatVoice()" style="cursor:pointer">🔊</div>`;
+    renderOptions(charOptions(ans, 3, '', ziPool()), false, 'tzg');
+    q = isNew ? `新字：${zhIntro(c)}。找到“${c[0]}”字！` : `${zhIntro(c)}。哪个是“${c[0]}”字？`;
+  }
+  say(prefix + q);
+  after = () => { battleAttack(); return 'continue'; };
+}
+function battleAttack(){
+  const my = qid, me = $('meE'), fe = $('foeE');
+  const pType = POKE[partner.i].t, move = TYPES[pType][1], pName = monName(partner.i, partner.s);
+  me.classList.add('atk');
+  setTimeout(()=>{ fe.classList.add('hit'); tone(150, .25, 0, 'sawtooth'); tone(90, .3, .1, 'square'); }, 300);
+  foeHP--; if (foeHP > 0){ countCorrect(); save(); }
+  setTimeout(()=>{ const hp = $('foeHp'); if (hp){ hp.style.width = (foeHP/foeMax*100) + '%'; if (foeHP/foeMax <= .3) hp.style.background = '#ef4444'; else if (foeHP/foeMax <= .6) hp.style.background = '#f59e0b'; } }, 400);
+  say(foeHP > 0 ? `${pName}，使用${move}！` : `${pName}，使用${move}！打败了${monName(foe,0)}！`, false);
+  setTimeout(()=>{
+    if (my !== qid || !$('foeE')) return;
+    me.classList.remove('atk'); fe.classList.remove('hit');
+    if (foeHP > 0){ battleQuestion(); return; }
+    fe.classList.add('faint');
+    if (!state.mons[foe]) { state.mons[foe] = { s:0 }; battleCatch = foe; }
+    award(3, 2200);
+  }, 1500);
+}
+function battleHit(){
+  const me = $('meE'), fe = $('foeE'); if (!me) return;
+  fe.classList.add('atk2'); setTimeout(()=>{ me.classList.add('hit'); tone(200, .2, 0, 'square'); }, 250);
+  setTimeout(()=>{ me.classList.remove('hit'); fe.classList.remove('atk2'); }, 900);
+  myHP--;
+  const h = () => { const el = $('hearts'); if (el) el.textContent = '❤️'.repeat(myHP) + '🤍'.repeat(3-myHP); };
+  h();
+  if (myHP <= 0){
+    say(`${monName(partner.i, partner.s)}累了！别担心，宝可梦中心帮你恢复体力！再想一想哦。`, false);
+    setTimeout(()=>{ myHP = 3; h(); sDing(); }, 1800);
+  } else say(`${monName(foe,0)}反击了！再想一想哦！`, false);
+}
+
+// =====================================================
+// 宝可梦图鉴 + 徽章盒
 // =====================================================
 function openCollection(){
   const owned = Object.keys(state.mons).length;
   const evo = Object.values(state.mons).reduce((s,m)=>s+m.s, 0), shiny = Object.values(state.mons).filter(m=>m.sh).length;
-  $('monSummary').innerHTML = `已收服 ${owned}/${MONSTERS.length} · 进化 ${evo} 次 · 闪光 ${shiny} ${state.medals ? '· 🏅×'+state.medals : ''}<br>
-    <span style="font-size:16px;color:#666">下一个神秘蛋还要 ${Math.max(0, eggCost()-state.egg)} 颗星 ⭐ · 每只小精灵都能进化成「超级」和「究极」，还会变闪光 ✨</span>`;
-  $('collection').innerHTML = MONSTERS.map((m,i)=>{
-    const st = state.mons[i];
+  const badges = BADGES.slice(0, state.ziLevel).map((b,i)=>badgeHTML(i)).join('') || '<span style="color:#999">识字闯关每过一关，就能拿到一枚道馆徽章！</span>';
+  $('monSummary').innerHTML = `📕 图鉴：已收服 ${owned}/${POKE.length} · 进化 ${evo} 次 · 闪光 ${shiny} ${state.medals ? '· 🏅×'+state.medals : ''}<br>
+    <span style="font-size:16px;color:#666">再攒 ${Math.max(0, eggCost()-state.egg)} 颗星 ⭐ 就能扔一个精灵球 · 每天完成任务送大师球</span>
+    <div style="margin-top:8px">🏅 徽章盒：${badges}</div>`;
+  $('collection').innerHTML = POKE.map((p,i)=>{
+    const st = state.mons[i], no = '#' + String(i+1).padStart(3,'0');
+    const type = `<span class="type" style="background:${TYPES[p.t][0]}">${p.t}</span>`;
     return st
-      ? `<div class="mon" onclick="say('${monName(i, st.s)}')"><span class="e">${monHTML(i)}</span><div class="n">${monName(i, st.s)}</div><div class="lv">${'★'.repeat(st.s+1)}${'☆'.repeat(2-st.s)}${st.sh?' ✨':''}</div></div>`
-      : `<div class="mon locked"><span class="e">${m[0]}</span><div class="n">？？？</div><div class="lv">&nbsp;</div></div>`;
+      ? `<div class="mon" onclick="say('${monName(i, st.s)}，${p.t}属性')"><div class="no">${no}</div><span class="e">${monHTML(i)}</span><div class="n">${monName(i, st.s)}</div>
+          <div class="lv">${type} ${'●'.repeat(st.s+1)}${'○'.repeat(maxStage(i)-st.s)}${st.sh?' ✨':''}</div></div>`
+      : `<div class="mon locked"><div class="no">${no}</div><span class="e">${p.st[0][0]}</span><div class="n">${p.L ? '传说宝可梦' : '？？？'}</div><div class="lv">&nbsp;</div></div>`;
   }).join('');
   show('collect');
-  say(owned ? `你已经收服了${zhm(owned)}只小精灵啦！` : '快去玩游戏，孵化神秘蛋吧！');
+  say(owned ? `你已经收服了${zhm(owned)}只宝可梦啦！` : '快去答题，扔出精灵球吧！');
 }
+const badgeHTML = i => `<span class="badgeIcon" title="${BADGES[i][0]}" style="background:${BADGES[i][2]}">${BADGES[i][1]}</span>`;
 
 // =====================================================
 // 家长中心
@@ -822,10 +971,10 @@ function renderParent(){
       <table class="st"><tr><th>游戏</th><th>答对</th><th>答错</th><th>正确率</th></tr>${statRows || '<tr><td colspan="4">还没有记录</td></tr>'}</table></div>
     <div class="panel"><h3>📜 古诗（已学会 ${Object.keys(state.poems).length} / ${POEMS.length}）</h3>
       <p>${POEMS.map(p=>`<span style="display:inline-block;margin:3px 8px;${state.poems[p.title]?'color:#16a34a;font-weight:bold':'color:#aaa'}">${state.poems[p.title]?'✅':'⬜'} ${p.title}</span>`).join('')}</p></div>
-    <div class="panel"><h3>🐉 奖励</h3><p>星星 ${state.stars} · 已孵化 ${state.hatched} 个蛋 · 收服 ${Object.keys(state.mons).length}/${MONSTERS.length} · 下一个蛋需要 ${eggCost()} 颗星（孵得越多，需要的星星越多，最多 10 颗）</p></div>
+    <div class="panel"><h3>⚡ 宝可梦奖励</h3><p>星星 ${state.stars} · 扔出精灵球 ${state.hatched} 次 · 图鉴 ${Object.keys(state.mons).length}/${POKE.length} · 道馆徽章 ${state.ziLevel}/${BADGES.length} · 下一个精灵球需要 ${eggCost()} 颗星（扔得越多，需要的星星越多，最多 10 颗）</p></div>
     <div class="panel"><h3>⚙️ 设置</h3>
       <p>休息提醒（连续玩多久后提醒休息眼睛）：${restBtn(0)}${restBtn(15)}${restBtn(20)}${restBtn(30)}</p>
-      <p><button class="btn sbtn" style="background:#fecaca" onclick="if(confirm('确定要清空所有学习记录和小精灵吗？不能恢复哦！')){localStorage.removeItem('dinoMath');location.reload()}">清空所有进度</button></p></div>`;
+      <p><button class="btn sbtn" style="background:#fecaca" onclick="if(confirm('确定要清空所有学习记录和宝可梦吗？不能恢复哦！')){localStorage.removeItem('dinoMath');location.reload()}">清空所有进度</button></p></div>`;
 }
 
 // =====================================================
